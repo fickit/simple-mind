@@ -1,3 +1,4 @@
+import { arrayBufferToBase64 } from "obsidian";
 import {
   EXPORT_MAX_DIMENSION,
   EXPORT_PADDING,
@@ -178,28 +179,24 @@ export async function rasterizeSnapshot(snapshot: SvgSnapshot): Promise<ArrayBuf
   );
   const width = Math.max(1, Math.round(snapshot.width * scale));
   const height = Math.max(1, Math.round(snapshot.height * scale));
-  const url = URL.createObjectURL(
-    new Blob([snapshot.svg], { type: "image/svg+xml;charset=utf-8" }),
-  );
+  // A blob: SVG taints the canvas in Chromium when it contains foreignObject;
+  // a data: URL keeps the draw origin-clean.
+  const bytes = new TextEncoder().encode(snapshot.svg);
+  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const image = new Image();
+  image.src = `data:image/svg+xml;base64,${arrayBufferToBase64(buffer)}`;
+  await image.decode();
 
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
+  const canvas = createEl("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Could not create the PNG canvas.");
+  context.drawImage(image, 0, 0, width, height);
 
-    const canvas = createEl("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Could not create the PNG canvas.");
-    context.drawImage(image, 0, 0, width, height);
-
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (!blob) throw new Error("Could not encode the PNG image.");
-    return await blob.arrayBuffer();
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) throw new Error("Could not encode the PNG image.");
+  return await blob.arrayBuffer();
 }
 
 /** Clones an element with computed styles and drops interaction-only nodes. */

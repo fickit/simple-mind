@@ -15,6 +15,9 @@
 - **SVG with `foreignObject`.** A dependency-free way to keep HTML labels inside a vector file and
   to rasterize them with Chromium. Trade-off: old SVG viewers that ignore `foreignObject` show an
   empty node layer, and web fonts that are not installed system-wide may fall back.
+- **Rasterize from a `data:` URL, never a `blob:` URL.** Chromium taints the canvas when an SVG
+  containing `foreignObject` is loaded from a blob URL, which blocks `toBlob`; the same SVG as a
+  base64 data URL stays origin-clean (verified in headless Chrome, including nested data images).
 - **No image/PDF libraries.** PNG comes from `<svg>` → `<img>` → canvas; PDF is left to Obsidian's
   built-in Markdown PDF export via the Markdown outline.
 - **Full mount during export.** Viewport culling would hide off-screen nodes; the renderer is asked

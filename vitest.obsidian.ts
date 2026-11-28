@@ -1,5 +1,10 @@
 /** Minimal Obsidian module stub for unit tests. */
 
+/** Encodes an array buffer as base64 for export tests. */
+export function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  return Buffer.from(buffer).toString("base64");
+}
+
 /** One entry added to a test menu. */
 export interface StubMenuItem {
   title: string;

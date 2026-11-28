@@ -1,4 +1,4 @@
-import { type App, requestUrl, type TFile } from "obsidian";
+import { type App, arrayBufferToBase64, requestUrl, type TFile } from "obsidian";
 import type { ExportExtension, ExportHost } from "../../types/export";
 import { isImagePath, linkFileTarget } from "./inlineTargets";
 
@@ -65,13 +65,7 @@ async function fetchImage(source: string): Promise<string | null> {
 
 /** Encodes an array buffer as a base64 data URL. */
 function buildDataUrl(buffer: ArrayBuffer, mime: string): string {
-  const bytes = new Uint8Array(buffer);
-  const chunk = 0x8000;
-  let binary = "";
-  for (let index = 0; index < bytes.length; index += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
-  }
-  return `data:${mime};base64,${btoa(binary)}`;
+  return `data:${mime};base64,${arrayBufferToBase64(buffer)}`;
 }
 
 /** Returns the MIME type for an image extension. */
