@@ -838,9 +838,53 @@
   background: rgb(255 255 255 / 12%);
 }
 
+.simple-mind-node.is-drop-before::before,
+.simple-mind-node.is-drop-after::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  right: -6px;
+  left: -6px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sm-selection-outline);
+  pointer-events: none;
+}
+
+.simple-mind-node.is-drop-before::before {
+  top: -9px;
+}
+
+.simple-mind-node.is-drop-after::before {
+  bottom: -9px;
+}
+
+.simple-mind-node.is-drop-axis-x.is-drop-before::before,
+.simple-mind-node.is-drop-axis-x.is-drop-after::before {
+  top: -6px;
+  bottom: -6px;
+  width: 3px;
+  height: auto;
+}
+
+.simple-mind-node.is-drop-axis-x.is-drop-before::before {
+  right: auto;
+  left: -9px;
+}
+
+.simple-mind-node.is-drop-axis-x.is-drop-after::before {
+  right: -9px;
+  left: auto;
+}
+
 .simple-mind-node.is-selected {
   outline: 1px solid var(--sm-selection-outline);
   outline-offset: 0;
+}
+
+.simple-mind-node.is-drop-target {
+  outline: 2px dashed var(--sm-selection-outline);
+  outline-offset: 4px;
 }
 
 .simple-mind-node.is-editing {

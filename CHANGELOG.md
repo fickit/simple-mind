@@ -4,8 +4,8 @@
 
 - Style changes and text-style shortcuts now apply to every selected node, not just the primary one.
 - Selected nodes show corner handles for free width resizing; the width is saved per node.
-- Dropping a child on another node inserts it after that node without drop outlines or insertion
-  lines; dropping on the root nests it. Other nodes reflow automatically.
+- Drag any child onto another node to reorganize at any depth: the middle nests, the edges insert
+  before or after. A dashed target outline and an insertion bar show where the node will land.
 - Select a contiguous run of siblings and add a summary; it sits beside the group with a bracket,
   is stored as a span marker, and can be edited or restyled like any node.
 - Export the whole map as a PNG or SVG image, or as a plain Markdown outline. Files are saved next

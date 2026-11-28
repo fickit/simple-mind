@@ -13,6 +13,11 @@ describe("resolveDropPosition", () => {
     expect(resolveDropPosition(bounds, 260, 115, "y")).toBe("child");
   });
 
+  it("keeps the middle half of a node for nesting", () => {
+    expect(resolveDropPosition(bounds, 260, 108, "y")).toBe("child");
+    expect(resolveDropPosition(bounds, 260, 103, "y")).toBe("before");
+  });
+
   it("uses the horizontal axis for org layouts", () => {
     expect(resolveDropPosition(bounds, 204, 115, "x")).toBe("before");
     expect(resolveDropPosition(bounds, 316, 115, "x")).toBe("after");

@@ -57,9 +57,10 @@ export function resolveDropPosition(
 ): DropPosition {
   const start = axis === "x" ? bounds.left : bounds.top;
   const size = axis === "x" ? bounds.width : bounds.height;
-  const offset = (axis === "x" ? clientX : clientY) - start;
-  if (offset < size / 3) return "before";
-  if (offset > (size * 2) / 3) return "after";
+  if (size <= 0) return "child";
+  const ratio = ((axis === "x" ? clientX : clientY) - start) / size;
+  if (ratio < 0.25) return "before";
+  if (ratio > 0.75) return "after";
   return "child";
 }
 
@@ -297,12 +298,24 @@ export class DragController {
       this.target = { nodeId, element, position };
       this.scheduleExpand();
     }
+
+    this.applyIndicator();
+  }
+
+  /** Shows the dashed target outline and the before/after insertion bar. */
+  private applyIndicator(): void {
+    if (!this.target) return;
+    const { element, position } = this.target;
+    element.classList.add("is-drop-target");
+    element.classList.toggle("is-drop-before", position === "before");
+    element.classList.toggle("is-drop-after", position === "after");
+    element.classList.toggle("is-drop-axis-x", this.callbacks.getDropAxis() === "x");
   }
 
   /** Schedules expansion when hovering a collapsed child target. */
   private scheduleExpand(): void {
     this.clearExpandTimer();
-    if (!this.target || this.target.position !== "child") {
+    if (this.target?.position !== "child") {
       this.hoverTargetId = null;
       return;
     }
@@ -319,12 +332,21 @@ export class DragController {
     this.expandTimer = win.setTimeout(() => {
       this.expandTimer = null;
       this.callbacks.expand(targetId);
+      this.applyIndicator();
     }, EXPAND_DELAY);
   }
 
-  /** Removes the target and expansion timer. */
+  /** Removes the target classes and expansion timer. */
   private clearTarget(): void {
     this.clearExpandTimer();
+    if (this.target) {
+      this.target.element.classList.remove(
+        "is-drop-target",
+        "is-drop-before",
+        "is-drop-after",
+        "is-drop-axis-x",
+      );
+    }
     this.target = null;
     this.hoverTargetId = null;
   }

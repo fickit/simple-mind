@@ -1147,6 +1147,17 @@ describe("MapCanvas node dragging", () => {
     const { host, canvas } = createCanvas("# Root\n- A\n- B\n- C\n");
     const a = host.querySelector<HTMLElement>('.simple-mind-node[data-node-id="n2"]')!;
     const b = host.querySelector<HTMLElement>('.simple-mind-node[data-node-id="n4"]')!;
+    a.getBoundingClientRect = () => ({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 120,
+      bottom: 40,
+      width: 120,
+      height: 40,
+      toJSON: () => ({}),
+    });
     document.elementsFromPoint = () => [a];
 
     b.dispatchEvent(
@@ -1155,11 +1166,51 @@ describe("MapCanvas node dragging", () => {
     window.dispatchEvent(
       new MouseEvent("pointermove", { clientX: 140, clientY: 130, bubbles: true }),
     );
+
+    expect(a.classList.contains("is-drop-target")).toBe(true);
+    expect(a.classList.contains("is-drop-after")).toBe(true);
+
     window.dispatchEvent(
       new MouseEvent("pointerup", { clientX: 140, clientY: 130, bubbles: true }),
     );
 
     expect(canvas.getSource()).toContain("- A\n- C\n- B");
+
+    canvas.destroy();
+    host.remove();
+  });
+
+  it("nests a dragged child when the pointer is over the middle of a node", () => {
+    const { host, canvas } = createCanvas("# Root\n- A\n- B\n- C\n");
+    const a = host.querySelector<HTMLElement>('.simple-mind-node[data-node-id="n2"]')!;
+    const c = host.querySelector<HTMLElement>('.simple-mind-node[data-node-id="n4"]')!;
+    a.getBoundingClientRect = () => ({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 120,
+      bottom: 40,
+      width: 120,
+      height: 40,
+      toJSON: () => ({}),
+    });
+    document.elementsFromPoint = () => [a];
+
+    c.dispatchEvent(
+      new MouseEvent("pointerdown", { button: 0, clientX: 100, clientY: 100, bubbles: true }),
+    );
+    window.dispatchEvent(
+      new MouseEvent("pointermove", { clientX: 140, clientY: 20, bubbles: true }),
+    );
+
+    expect(a.classList.contains("is-drop-target")).toBe(true);
+    expect(a.classList.contains("is-drop-before")).toBe(false);
+    expect(a.classList.contains("is-drop-after")).toBe(false);
+
+    window.dispatchEvent(new MouseEvent("pointerup", { clientX: 140, clientY: 20, bubbles: true }));
+
+    expect(canvas.getSource()).toContain("- A\n  - C\n- B");
 
     canvas.destroy();
     host.remove();
@@ -1264,6 +1315,17 @@ describe("MapCanvas image node dragging", () => {
     const imageNode = host.querySelector<HTMLElement>('.simple-mind-node[data-node-id="n2"]')!;
     const target = host.querySelector<HTMLElement>('.simple-mind-node[data-node-id="n3"]')!;
     const image = imageNode.querySelector<HTMLImageElement>(".simple-mind-inline-image")!;
+    target.getBoundingClientRect = () => ({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 120,
+      bottom: 40,
+      width: 120,
+      height: 40,
+      toJSON: () => ({}),
+    });
     document.elementsFromPoint = () => [target];
 
     image.dispatchEvent(
