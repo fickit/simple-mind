@@ -39,23 +39,6 @@ interface PanCandidate {
 const DRAG_THRESHOLD = 4;
 const EXPAND_DELAY = 500;
 
-/**
- * Resolves whether a pointer is over a node's top, bottom, or center area.
- *
- * @param clientY Pointer y in screen coordinates.
- * @param rect Target client rectangle.
- */
-export function resolveDropPosition(
-  clientY: number,
-  rect: { top: number; height: number },
-): DropPosition {
-  if (rect.height <= 0) return "child";
-  const ratio = (clientY - rect.top) / rect.height;
-  if (ratio < 0.25) return "before";
-  if (ratio > 0.75) return "after";
-  return "child";
-}
-
 /** Handles pointer-based node dragging and drop indicators. */
 export class DragController {
   private readonly canvas: HTMLElement;
@@ -276,31 +259,13 @@ export class DragController {
       return;
     }
 
-    let position = this.callbacks.isRoot(nodeId)
-      ? "child"
-      : resolveDropPosition(clientY, element.getBoundingClientRect());
-    if (position !== "child" && this.callbacks.isRoot(nodeId)) {
-      position = "child";
-    }
-
+    const position: DropPosition = this.callbacks.isRoot(nodeId) ? "child" : "after";
     const changed = this.target?.nodeId !== nodeId || this.target.position !== position;
     if (changed) {
       this.clearTarget();
       this.target = { nodeId, element, position };
       this.scheduleExpand();
     }
-
-    this.applyIndicator();
-  }
-
-  /** Applies the current drop indicator classes. */
-  private applyIndicator(): void {
-    if (!this.target) return;
-    const { element, position } = this.target;
-    element.classList.add("is-drop-target");
-    element.classList.toggle("is-drop-before", position === "before");
-    element.classList.toggle("is-drop-after", position === "after");
-    if (this.source) this.source.element.classList.add("is-dragging");
   }
 
   /** Schedules expansion when hovering a collapsed child target. */
@@ -323,16 +288,12 @@ export class DragController {
     this.expandTimer = win.setTimeout(() => {
       this.expandTimer = null;
       this.callbacks.expand(targetId);
-      this.applyIndicator();
     }, EXPAND_DELAY);
   }
 
-  /** Removes the drop indicator and expansion timer. */
+  /** Removes the target and expansion timer. */
   private clearTarget(): void {
     this.clearExpandTimer();
-    if (this.target) {
-      this.target.element.classList.remove("is-drop-target", "is-drop-before", "is-drop-after");
-    }
     this.target = null;
     this.hoverTargetId = null;
   }

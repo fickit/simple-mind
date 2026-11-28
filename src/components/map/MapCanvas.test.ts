@@ -1135,10 +1135,10 @@ describe("MapCanvas root dragging", () => {
 });
 
 describe("MapCanvas node dragging", () => {
-  it("reparents a dragged child onto another node", () => {
-    const { host, canvas } = createCanvas("# Root\n- A\n- B\n");
+  it("moves a dragged child after another node", () => {
+    const { host, canvas } = createCanvas("# Root\n- A\n- B\n- C\n");
     const a = host.querySelector<HTMLElement>('.simple-mind-node[data-node-id="n2"]')!;
-    const b = host.querySelector<HTMLElement>('.simple-mind-node[data-node-id="n3"]')!;
+    const b = host.querySelector<HTMLElement>('.simple-mind-node[data-node-id="n4"]')!;
     document.elementsFromPoint = () => [a];
 
     b.dispatchEvent(
@@ -1151,7 +1151,7 @@ describe("MapCanvas node dragging", () => {
       new MouseEvent("pointerup", { clientX: 140, clientY: 130, bubbles: true }),
     );
 
-    expect(canvas.getSource()).toContain("- A\n  - B");
+    expect(canvas.getSource()).toContain("- A\n- C\n- B");
 
     canvas.destroy();
     host.remove();
@@ -1268,7 +1268,7 @@ describe("MapCanvas image node dragging", () => {
       new MouseEvent("pointerup", { clientX: 140, clientY: 130, bubbles: true }),
     );
 
-    expect(canvas.getSource()).toContain("- A\n  - ![[photo.png]]");
+    expect(canvas.getSource()).toContain("- A\n- ![[photo.png]]");
     image.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(host.querySelector(".simple-mind-lightbox")).toBeNull();
 
@@ -1345,6 +1345,47 @@ describe("MapCanvas root selection", () => {
     const after = canvas.getViewState();
     expect(after.x - before.x).toBe(40);
     expect(after.y - before.y).toBe(30);
+
+    canvas.destroy();
+    host.remove();
+  });
+});
+
+describe("MapCanvas multi-selection styles", () => {
+  it("applies a text style to every selected node", () => {
+    const { host, canvas } = createCanvas("# Root\n- A\n- B\n");
+    const canvasEl = host.querySelector<HTMLElement>(".simple-mind-canvas")!;
+    canvasEl.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true }),
+    );
+
+    canvas.toggleBoldStyle();
+    const boldMarkers = canvas.getSource().match(/"bold":true/g) ?? [];
+    expect(boldMarkers.length).toBe(3);
+
+    canvas.destroy();
+    host.remove();
+  });
+});
+
+describe("MapCanvas node width", () => {
+  it("resizes the selected node from its edge handle", () => {
+    const { host, canvas } = createCanvas("# Root\n- A\n");
+    const node = host.querySelector<HTMLElement>('.simple-mind-node[data-node-id="n2"]')!;
+    selectNode(host, "n2");
+    const handle = node.querySelector<HTMLElement>(".simple-mind-resize-handle.side-right")!;
+
+    handle.dispatchEvent(
+      new MouseEvent("pointerdown", { button: 0, clientX: 200, clientY: 100, bubbles: true }),
+    );
+    window.dispatchEvent(
+      new MouseEvent("pointermove", { clientX: 260, clientY: 100, bubbles: true }),
+    );
+    window.dispatchEvent(
+      new MouseEvent("pointerup", { clientX: 260, clientY: 100, bubbles: true }),
+    );
+
+    expect(canvas.getSource()).toMatch(/"width":\d+/);
 
     canvas.destroy();
     host.remove();

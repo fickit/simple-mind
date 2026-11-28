@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.4 — 2026-11-28
+
+- Style changes and text-style shortcuts now apply to every selected node, not just the primary one.
+- Selected nodes show corner handles for free width resizing; the width is saved per node.
+- Dropping a child on another node inserts it after that node without drop outlines or insertion
+  lines; dropping on the root nests it. Other nodes reflow automatically.
+
 ## 1.1.3 — 2026-11-28
 
 - A single click selects the root node; dragging the root still pans the map.

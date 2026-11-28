@@ -23,6 +23,8 @@ export interface NodeStyle {
   fill?: string;
   borderColor?: string;
   borderWidth?: number;
+  /** Explicit node width in pixels; omitted means fit content. */
+  width?: number;
   fontFamily?: string;
   fontSize?: number;
   textColor?: string;

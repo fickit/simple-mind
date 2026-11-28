@@ -132,6 +132,13 @@ export class MapCanvas {
     element: HTMLElement;
   } | null = null;
   private altPan: { lastX: number; lastY: number } | null = null;
+  private resize: {
+    ids: string[];
+    startX: number;
+    startWidth: number;
+    side: "left" | "right";
+    width: number;
+  } | null = null;
   private controller: MapController | null = null;
   private pendingAdd: PendingAdd | null = null;
   private selectedId: string | null = null;
@@ -202,6 +209,7 @@ export class MapCanvas {
       },
       inlineResources: options.inlineResources,
       onImageOpen: (src, alt) => this.openImage(src, alt),
+      onResizeStart: (nodeId, side, event) => this.startResize(nodeId, side, event),
     });
     this.editor = new InlineEditor(this.renderer.getWorldElement());
     this.drag = new DragController(this.canvasEl, {
@@ -990,9 +998,9 @@ export class MapCanvas {
   /** Applies a style patch to the selected node and redraws. */
   private updateSelectedNodeStyle(patch: Partial<NodeStyle>): void {
     const controller = this.controller;
-    const nodeId = this.selectedId;
-    if (!controller || !nodeId || this.readOnly) return;
-    if (!controller.updateNodeStyle(nodeId, patch)) {
+    const nodeIds = this.renderer.getSelectedIds();
+    if (!controller || nodeIds.length === 0 || this.readOnly) return;
+    if (!controller.updateNodeStyles(nodeIds, patch)) {
       this.syncSidebar();
       return;
     }
@@ -1102,8 +1110,71 @@ export class MapCanvas {
     this.canvasEl.removeEventListener("pointerdown", this.onMarqueeDown, true);
     this.cancelCanvasDrag();
     this.cancelAltPan();
+    this.cancelResize();
     this.renderer.destroy();
     this.rootEl.remove();
+  }
+
+  /** Starts a width resize for the selected nodes. */
+  private startResize(nodeId: string, side: "left" | "right", event: PointerEvent): void {
+    if (!this.controller || this.readOnly) return;
+    const position = this.renderer.getNodePosition(nodeId);
+    if (!position) return;
+
+    const selected = this.renderer.getSelectedIds();
+    const ids = selected.includes(nodeId) ? selected : [nodeId];
+    this.resize = {
+      ids,
+      startX: event.clientX,
+      startWidth: position.width,
+      side,
+      width: position.width,
+    };
+    this.canvasEl.classList.add("is-resizing");
+    event.preventDefault();
+
+    const view = this.rootEl.ownerDocument.defaultView;
+    view?.addEventListener("pointermove", this.onResizeMove);
+    view?.addEventListener("pointerup", this.onResizeUp);
+    view?.addEventListener("pointercancel", this.onResizeUp);
+  }
+
+  /** Reflows a temporary width while the resize handle moves. */
+  private readonly onResizeMove = (event: PointerEvent): void => {
+    if (!this.resize) return;
+    event.preventDefault();
+    const scale = this.renderer.getTransform().scale || 1;
+    const delta = (event.clientX - this.resize.startX) / scale;
+    const raw = this.resize.startWidth + (this.resize.side === "left" ? -delta : delta);
+    const width = Math.min(LIMITS.nodeWidth.max, Math.max(LIMITS.nodeWidth.min, Math.round(raw)));
+    if (width === this.resize.width) return;
+    this.resize.width = width;
+    this.renderer.previewWidth(this.resize.ids, width);
+  };
+
+  /** Commits the resized width to the source and clears the preview. */
+  private readonly onResizeUp = (): void => {
+    const resize = this.resize;
+    if (!resize) return;
+    this.cancelResize();
+    if (resize.width !== resize.startWidth && this.controller) {
+      this.controller.updateNodeStyles(resize.ids, { width: resize.width });
+    }
+    this.rerender(false);
+    this.renderer.focus();
+    this.syncSidebar();
+    this.updateToolbar();
+  };
+
+  /** Removes resize listeners and the preview state. */
+  private cancelResize(): void {
+    const view = this.rootEl.ownerDocument.defaultView;
+    view?.removeEventListener("pointermove", this.onResizeMove);
+    view?.removeEventListener("pointerup", this.onResizeUp);
+    view?.removeEventListener("pointercancel", this.onResizeUp);
+    this.resize = null;
+    this.canvasEl.classList.remove("is-resizing");
+    this.renderer.clearWidthPreview();
   }
 
   /** Starts a marquee on empty canvas. */

@@ -137,10 +137,28 @@ export class MapController {
    * @param patch Style fields to replace; undefined removes a field.
    */
   updateNodeStyle(nodeId: string, patch: Partial<NodeStyle>): boolean {
-    const node = this.findNode(nodeId);
-    if (!node) return false;
+    return this.updateNodeStyles([nodeId], patch);
+  }
+
+  /**
+   * Updates the same style patch on several nodes in one history entry.
+   *
+   * @param nodeIds Nodes to style.
+   * @param patch Style fields to replace; undefined removes a field.
+   */
+  updateNodeStyles(nodeIds: string[], patch: Partial<NodeStyle>): boolean {
+    const nodes = [...new Set(nodeIds)]
+      .map((nodeId) => this.findNode(nodeId))
+      .filter((node): node is MindNode => node !== null);
+    if (nodes.length === 0) return false;
 
     const previousSource = this.source;
+    for (const node of nodes) this.applyStylePatch(node, patch);
+    return this.serializeAndCommit(previousSource);
+  }
+
+  /** Applies one style patch to a single live node. */
+  private applyStylePatch(node: MindNode, patch: Partial<NodeStyle>): void {
     const style: NodeStyle = { ...node.style };
     const record = style as unknown as Record<string, unknown>;
     for (const [key, value] of Object.entries(patch)) {
@@ -150,7 +168,6 @@ export class MapController {
 
     if (Object.keys(style).length === 0) delete node.style;
     else node.style = style;
-    return this.serializeAndCommit(previousSource);
   }
 
   /** Copies a subtree without runtime ids. */

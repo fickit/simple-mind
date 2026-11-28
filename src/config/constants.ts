@@ -64,6 +64,7 @@ export const LIMITS = {
   fontSize: { min: 8, max: 32 },
   lineWidth: { min: 0, max: 6 },
   nodeBorderWidth: { min: 0, max: 8 },
+  nodeWidth: { min: 60, max: 800 },
   lineHeight: { min: 1, max: 3 },
 } as const;
 

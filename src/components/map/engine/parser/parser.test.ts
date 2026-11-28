@@ -267,3 +267,12 @@ describe("manual line breaks", () => {
     expect(again.document!.root.children[0].text).toBe("A\nB");
   });
 });
+
+describe("node width style", () => {
+  it("round-trips an explicit node width", () => {
+    const result = parseSource('# Root\n- A <!-- sm:{"width":320} -->\n');
+    expect(result.errors).toEqual([]);
+    expect(result.document!.root.children[0].style?.width).toBe(320);
+    expect(serializeDocument(result.document!)).toContain('"width":320');
+  });
+});

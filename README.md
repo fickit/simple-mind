@@ -4,7 +4,7 @@ A Markdown-outline mind map editor for Obsidian.
 
 [github.com/fickit/simple-mind](https://github.com/fickit/simple-mind)
 
-> Status: 1.1.3
+> Status: 1.1.4
 
 Simple Mind turns a plain `.mindmap` file into a polished, interactive map — and keeps it a plain
 Markdown outline underneath. No account, no lock-in.
@@ -37,7 +37,11 @@ Markdown outline underneath. No account, no lock-in.
   branch belongs to.
 - Drag on empty canvas to box-select nodes; the box and the covered nodes highlight live
   (Ctrl/Cmd/Shift adds). Alt+drag pans the canvas; Ctrl/Cmd+A selects all; drag the root node to move
-  the whole map, and drag a child onto another node to reparent it.
+  the whole map. A single click selects the root; dragging a child onto another node places it right
+  after that node, while dropping on the root makes it a child. No drop outline or insertion line is
+  drawn.
+- Select several nodes to restyle them together; the style panel and text shortcuts apply to all of
+  them. Resize any selected node from the dots at its bottom corners.
 - Each file remembers its pan, zoom, and selected node.
 
 ### Linked to your vault
@@ -106,7 +110,7 @@ check their licenses before redistributing the files; the plugin does not ship t
    | Drag on empty canvas | Box-select nodes; Ctrl/Cmd/Shift adds |
    | Alt + drag | Pan the canvas |
    | Drag the root node | Move the whole map |
-   | Drag a child node | Reparent it onto another node |
+   | Drag a child node | Move it after the node you drop it on; drop on the root to nest it |
    | `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` | Undo / redo |
    | `Ctrl/Cmd+C`, `X`, `V` | Copy, cut, paste |
 

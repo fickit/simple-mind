@@ -184,6 +184,7 @@ interface NodeStyle {
   fill?: string;
   borderColor?: string;
   borderWidth?: number;
+  width?: number;
   fontFamily?: string;
   fontSize?: number;
   textColor?: string;
@@ -398,9 +399,10 @@ nodes. Selection is a class plus `aria-selected` on every selected node. The pri
 panel and single-node commands. Dragging empty canvas draws a marquee and highlights every
 intersecting visible node live; releasing replaces the selection, and holding Ctrl/Cmd/Shift adds to
 it. Alt+drag pans the canvas. Ctrl/Cmd+A selects every visible node, and dragging the root pans the
-whole map. Delete, copy, and cut operate on the top-level selected subtrees in one history entry. The
-canvas keeps keyboard focus for navigation. Node content can contain links; clicking one opens the
-note in a new tab instead of selecting the node.
+whole map. Style controls and style shortcuts apply to every selected node in one history entry;
+width handles resize all selected nodes together. Delete, copy, and cut operate on the top-level
+selected subtrees in one history entry. The canvas keeps keyboard focus for navigation. Node content
+can contain links; clicking one opens the note in a new tab instead of selecting the node.
 
 ## 8. Interaction and editing
 
@@ -445,8 +447,10 @@ is inside the world layer, it inherits the current zoom transform.
 
 - It uses the raw label text, not the rendered inline Markdown.
 - It auto-sizes to the longest content line, capped by `maxWidth`, and grows vertically when the text
-  wraps. The editor's live rectangle temporarily replaces the node's measured size, so the tree
-  reflows and connectors stay attached while typing.
+  wraps. An explicit node width overrides that fit; dragging a selected node's bottom-corner handle
+  previews the width live and writes one size command on release. The editor's live rectangle
+  temporarily replaces the node's measured size, so the tree reflows and connectors stay attached
+  while typing.
 - A new node opens as an empty single-line editor with a default width of 120px and no placeholder.
 - Enter commits and starts a sibling editor; Tab commits and starts a child editor. Shift+Enter
   inserts a manual `<br>` line break; Ctrl/Cmd+Enter and Shift+Tab commit only. Escape cancels; blur
@@ -460,12 +464,12 @@ is inside the world layer, it inherits the current zoom transform.
 ### 8.3 Drag and drop
 
 - Drag starts after a four-pixel movement threshold.
-- Drop on a node center: reparent as the last child.
-- Drop on a node's top or bottom edge: insert as a sibling before or after.
+- Dropping on a non-root node inserts the dragged subtree immediately after that node, as a sibling.
+- Dropping on the root adds the subtree as a child of the root.
+- There is no drop outline or insertion line; the floating node preview is the only feedback.
 - Drop on empty canvas: no change.
-- Hovering a collapsed target for 500 ms expands it.
-- The drag preview and drop indicator are visual only; the change is a single command on drop.
-- The root cannot be dragged.
+- Hovering a collapsed root for 500 ms expands it.
+- The change is one command on drop; dragging the root pans the map instead.
 
 ### 8.4 Clipboard
 

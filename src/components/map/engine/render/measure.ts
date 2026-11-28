@@ -85,9 +85,11 @@ export class DomNodeMeasurer {
    *
    * @param node Node to measure.
    * @param isRoot Whether the node uses root tokens.
+   * @param widthOverride Temporary width used while resizing.
    */
-  measure(node: MindNode, isRoot: boolean): NodeSize {
-    const key = `${isRoot ? "root" : "node"}\u0000${JSON.stringify(node.style ?? null)}\u0000${node.text}`;
+  measure(node: MindNode, isRoot: boolean, widthOverride?: number): NodeSize {
+    const fixedWidth = widthOverride ?? node.style?.width;
+    const key = `${isRoot ? "root" : "node"}\u0000${JSON.stringify(node.style ?? null)}\u0000${fixedWidth ?? "auto"}\u0000${node.text}`;
     const cached = this.cache.get(key);
     if (cached) return cached;
 
@@ -107,6 +109,13 @@ export class DomNodeMeasurer {
     this.inner.style.padding = mediaOnly
       ? "0"
       : `${this.tokens.node.paddingY}px ${this.tokens.node.paddingX}px`;
+    if (fixedWidth !== undefined) {
+      this.inner.style.width = `${fixedWidth}px`;
+      this.inner.style.maxWidth = "none";
+    } else {
+      this.inner.style.width = "";
+      this.inner.style.maxWidth = `${this.meta.maxWidth}px`;
+    }
     this.inner.style.border =
       mediaOnly || borderWidth <= 0 ? "none" : `${borderWidth}px solid transparent`;
     this.inner.style.borderBottom =
@@ -124,9 +133,12 @@ export class DomNodeMeasurer {
     const height = this.inner.offsetHeight;
     const size =
       width > 0 && height > 0
-        ? { width: Math.max(40, Math.ceil(width) + 2), height: Math.ceil(height) }
+        ? {
+            width: Math.max(40, Math.ceil(width) + (fixedWidth === undefined ? 2 : 0)),
+            height: Math.ceil(height),
+          }
         : {
-            width: Math.min(280, 40 + node.text.length * 8),
+            width: fixedWidth ?? Math.min(280, 40 + node.text.length * 8),
             height: 30,
           };
 

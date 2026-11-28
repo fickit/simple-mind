@@ -41,6 +41,8 @@ export interface MapRendererOptions {
   inlineResources?: InlineResourceHost;
   /** Opens an image from a node in the view's lightbox. */
   onImageOpen?: (src: string, alt: string) => void;
+  /** Starts a width resize from a selected node edge. */
+  onResizeStart?: (nodeId: string, side: "left" | "right", event: PointerEvent) => void;
   /** Node count above which only the viewport and its margin stay mounted. */
   cullingThreshold?: number;
 }
@@ -67,6 +69,12 @@ export class MapRenderer {
   private readonly onSelectionChange?: (nodeId: string | null) => void;
   private readonly inlineResources?: InlineResourceHost;
   private readonly onImageOpen?: (src: string, alt: string) => void;
+  private readonly onResizeStart?: (
+    nodeId: string,
+    side: "left" | "right",
+    event: PointerEvent,
+  ) => void;
+  private readonly widthPreview = new Map<string, number>();
   private readonly imageSizes = new ImageSizeCache();
   private inlineRefreshFrame: number | null = null;
   private destroyed = false;
@@ -113,6 +121,7 @@ export class MapRenderer {
     this.onSelectionChange = options.onSelectionChange;
     this.inlineResources = options.inlineResources;
     this.onImageOpen = options.onImageOpen;
+    this.onResizeStart = options.onResizeStart;
     this.cullingThreshold = options.cullingThreshold ?? CULLING_THRESHOLD;
 
     this.canvas.classList.add("simple-mind-canvas");
@@ -208,14 +217,22 @@ export class MapRenderer {
     }
   }
 
-  /** Builds a measurer that substitutes the live editor size for the edited node. */
+  /** Builds a measurer that substitutes live editor sizes and resize previews. */
   private createLayoutMeasurer(document: MindMapDocument): NodeMeasurer {
     const base = this.measurer.createMeasurer(document.root.id);
     const editingId = this.editingNodeId;
     const rect = this.editingRect;
-    if (!editingId || !rect) return base;
-    return (node) =>
-      node.id === editingId ? { width: rect.width, height: rect.height } : base(node);
+    const preview = this.widthPreview;
+    return (node) => {
+      const width = preview.get(node.id);
+      if (width !== undefined) {
+        return this.measurer.measure(node, node.id === document.root.id, width);
+      }
+      if (editingId && rect && node.id === editingId) {
+        return { width: rect.width, height: rect.height };
+      }
+      return base(node);
+    };
   }
 
   /** Reflows the map after the editor or its size changes. */
@@ -345,6 +362,22 @@ export class MapRenderer {
   /** Returns the selected node id used as the primary selection. */
   getSelectedId(): string | null {
     return this.selectedId;
+  }
+
+  /**
+   * Reflows the map with a temporary width on several nodes.
+   *
+   * @param nodeIds Nodes receiving the preview width.
+   * @param width Preview width in pixels.
+   */
+  previewWidth(nodeIds: string[], width: number): void {
+    for (const nodeId of nodeIds) this.widthPreview.set(nodeId, width);
+    this.relayout();
+  }
+
+  /** Drops temporary resize widths without re-rendering. */
+  clearWidthPreview(): void {
+    this.widthPreview.clear();
   }
 
   /** Returns every selected node id. */
@@ -654,6 +687,20 @@ export class MapRenderer {
     element.appendChild(label);
     element.setAttribute("aria-labelledby", label.id);
 
+    for (const side of ["left", "right"] as const) {
+      const handle = createSpan();
+      handle.className = `simple-mind-resize-handle side-${side}`;
+      handle.dataset.side = side;
+      handle.setAttribute("aria-hidden", "true");
+      handle.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        this.onResizeStart?.(nodeId, side, event);
+      });
+      element.appendChild(handle);
+    }
+
     element.addEventListener("click", (event) => {
       const target = event.target as HTMLElement;
       const link = target.closest<HTMLElement>(".simple-mind-inline-link[data-link]");
@@ -690,7 +737,9 @@ export class MapRenderer {
     });
 
     element.addEventListener("dblclick", (event) => {
-      if ((event.target as HTMLElement).closest("button, a, img")) return;
+      if ((event.target as HTMLElement).closest("button, a, img, .simple-mind-resize-handle")) {
+        return;
+      }
       event.stopPropagation();
       this.canvas.focus();
       this.selectNode(nodeId);

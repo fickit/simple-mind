@@ -128,6 +128,14 @@ function parseNodeMarker(
     line,
     warnings,
   );
+  const width = readNumber(
+    record,
+    "width",
+    LIMITS.nodeWidth.min,
+    LIMITS.nodeWidth.max,
+    line,
+    warnings,
+  );
   const fontFamily = readString(record, "fontFamily", line, warnings);
   const fontSize = readNumber(
     record,
@@ -155,6 +163,7 @@ function parseNodeMarker(
   if (fill !== undefined) style.fill = fill;
   if (borderColor !== undefined) style.borderColor = borderColor;
   if (borderWidth !== undefined) style.borderWidth = borderWidth;
+  if (width !== undefined) style.width = width;
   if (fontFamily !== undefined) style.fontFamily = fontFamily;
   if (fontSize !== undefined) style.fontSize = fontSize;
   if (textColor !== undefined) style.textColor = textColor;
@@ -205,6 +214,7 @@ export function serializeNodeMarker(
   if (style?.fill !== undefined) record.fill = style.fill;
   if (style?.borderColor !== undefined) record.borderColor = style.borderColor;
   if (style?.borderWidth !== undefined) record.borderWidth = style.borderWidth;
+  if (style?.width !== undefined) record.width = style.width;
   if (style?.fontFamily !== undefined) record.fontFamily = style.fontFamily;
   if (style?.fontSize !== undefined) record.fontSize = style.fontSize;
   if (style?.textColor !== undefined) record.textColor = style.textColor;

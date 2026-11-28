@@ -847,6 +847,42 @@
   opacity: 0.55;
 }
 
+/* Width handles sit at the bottom corners so node controls keep the edges. */
+.simple-mind-resize-handle {
+  position: absolute;
+  bottom: -4px;
+  z-index: 4;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--sm-node-bg);
+  border-radius: 50%;
+  background: var(--sm-selection-outline);
+  opacity: 0;
+  pointer-events: none;
+  cursor: ew-resize;
+}
+
+.simple-mind-node.is-selected > .simple-mind-resize-handle {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.simple-mind-resize-handle.side-left {
+  left: -5px;
+}
+
+.simple-mind-resize-handle.side-right {
+  right: -5px;
+}
+
+.simple-mind-node.is-media > .simple-mind-resize-handle {
+  display: none;
+}
+
+.simple-mind-canvas.is-resizing {
+  cursor: ew-resize;
+}
+
 .simple-mind-drag-ghost {
   position: fixed;
   z-index: 9999;
@@ -860,31 +896,6 @@
 .simple-mind-canvas.is-dragging-node,
 .simple-mind-canvas.is-dragging-node .simple-mind-node {
   cursor: grabbing;
-}
-
-.simple-mind-node.is-drop-target {
-  outline: 2px dashed var(--sm-selection-outline);
-  outline-offset: 4px;
-}
-
-.simple-mind-node.is-drop-before::before,
-.simple-mind-node.is-drop-after::before {
-  content: "";
-  position: absolute;
-  z-index: 3;
-  right: -6px;
-  left: -6px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--sm-selection-outline);
-}
-
-.simple-mind-node.is-drop-before::before {
-  top: -9px;
-}
-
-.simple-mind-node.is-drop-after::before {
-  bottom: -9px;
 }
 
 .simple-mind-node.shape-pill {
