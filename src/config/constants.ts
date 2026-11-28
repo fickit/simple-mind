@@ -81,5 +81,14 @@ export const INLINE_IMAGE_PLACEHOLDER_HEIGHT = 120;
 /** Gap between a summary bracket and the node it attaches to. */
 export const SUMMARY_BRACKET_GAP = 12;
 
+/** Whitespace kept around an exported map. */
+export const EXPORT_PADDING = 48;
+
+/** Raster scale used when exporting PNG images. */
+export const EXPORT_PNG_SCALE = 2;
+
+/** Largest width or height an exported PNG may reach. */
+export const EXPORT_MAX_DIMENSION = 8192;
+
 /** Maximum number of inline autocomplete candidates shown while editing. */
 export const INLINE_SUGGESTION_LIMIT = 8;

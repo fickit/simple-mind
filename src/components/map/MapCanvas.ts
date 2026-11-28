@@ -1,3 +1,4 @@
+import { Menu } from "obsidian";
 import {
   COLOR_INPUT_FALLBACK,
   INLINE_SUGGESTION_LIMIT,
@@ -9,6 +10,7 @@ import {
 } from "../../config/constants";
 import { DEFAULT_MINDMAP_META, DEFAULT_SETTINGS, metaFromSettings } from "../../config/defaults";
 import { t } from "../../config/i18n";
+import type { ExportFormat, ExportHost } from "../../types/export";
 import type { InlineResourceHost } from "../../types/inline";
 import type { BranchSide, LayoutKind, MindMapMeta, MindNode, NodeStyle } from "../../types/mindmap";
 import type { SimpleMindSettings } from "../../types/settings";
@@ -20,6 +22,8 @@ import type {
   ThemeTokens,
 } from "../../types/theme";
 import type { MapViewState } from "../../types/view";
+import { outlineFromSource } from "./engine/export/outline";
+import { buildSvgSnapshot, rasterizeSnapshot } from "./engine/export/snapshot";
 import { DragController, type DropPosition } from "./engine/interaction/DragController";
 import { type CommitAction, InlineEditor } from "./engine/interaction/InlineEditor";
 import {
@@ -46,6 +50,8 @@ export interface MapCanvasOptions {
   settings?: SimpleMindSettings;
   /** Resolves note links and vault images inside node labels. */
   inlineResources?: InlineResourceHost;
+  /** Saves exported files and embeds images. */
+  exportHost?: ExportHost;
   /** Whether the host runs on macOS, for shortcut tooltips. */
   isMac?: boolean;
 }
@@ -98,12 +104,14 @@ export class MapCanvas {
   private readonly onNotice: (message: string) => void;
   private readonly onOpenSettings?: () => void;
   private readonly inlineResources?: InlineResourceHost;
+  private readonly exportHost?: ExportHost;
   private readonly isMac: boolean;
   private lightbox: HTMLElement | null = null;
   private readonly fitButton: HTMLButtonElement;
   private readonly sourceButton: HTMLButtonElement;
   private readonly styleButton: HTMLButtonElement;
   private readonly summaryButton: HTMLButtonElement;
+  private readonly exportButton: HTMLButtonElement;
   private sidebarPane!: HTMLElement;
   private sidebarLabelSeq = 0;
   private sidebarSelectMirror!: HTMLSpanElement;
@@ -165,6 +173,7 @@ export class MapCanvas {
     this.onNotice = options.onNotice ?? (() => {});
     this.onOpenSettings = options.onOpenSettings;
     this.inlineResources = options.inlineResources;
+    this.exportHost = options.exportHost;
     this.isMac = options.isMac ?? false;
     this.settings = options.settings ?? DEFAULT_SETTINGS;
     this.dark = isDarkDocument(doc);
@@ -240,6 +249,9 @@ export class MapCanvas {
     );
     this.summaryButton = this.createToolbarButton(menu, t("toolbar.summary"), "summary", () =>
       this.addSummary(),
+    );
+    this.exportButton = this.createToolbarButton(menu, t("toolbar.export"), "export", (event) =>
+      this.openExportMenu(event),
     );
     this.sourceButton = this.createToolbarButton(
       menu,
@@ -396,6 +408,49 @@ export class MapCanvas {
   /** Returns every selected node id. */
   getSelectedIds(): string[] {
     return this.renderer.getSelectedIds();
+  }
+
+  /**
+   * Exports the whole map as an image or a Markdown outline.
+   *
+   * @param format Target format.
+   */
+  async exportMap(format: ExportFormat): Promise<void> {
+    const host = this.exportHost;
+    if (!host) return;
+
+    try {
+      let path: string;
+      if (format === "markdown") {
+        path = await host.save(
+          "md",
+          outlineFromSource(this.controller?.getSource() ?? this.sourceText),
+        );
+      } else {
+        const snapshot = await buildSvgSnapshot(this.renderer, this.canvasEl, host.resolveImage);
+        if (format === "svg") path = await host.save("svg", snapshot.svg);
+        else path = await host.save("png", await rasterizeSnapshot(snapshot));
+      }
+      this.onNotice(t("export.done", { path }));
+    } catch (error) {
+      console.error("[Simple Mind] Export failed", error);
+      this.onNotice(t("export.failed"));
+    }
+  }
+
+  /** Opens the export format menu under its toolbar button. */
+  private openExportMenu(event: MouseEvent): void {
+    const menu = new Menu();
+    menu.addItem((item) =>
+      item.setTitle(t("export.png")).onClick(() => void this.exportMap("png")),
+    );
+    menu.addItem((item) =>
+      item.setTitle(t("export.svg")).onClick(() => void this.exportMap("svg")),
+    );
+    menu.addItem((item) =>
+      item.setTitle(t("export.markdown")).onClick(() => void this.exportMap("markdown")),
+    );
+    menu.showAtMouseEvent(event);
   }
 
   /** Returns the pan, zoom, and selection to persist with the file. */
@@ -1621,7 +1676,7 @@ export class MapCanvas {
     menu: HTMLElement,
     label: string,
     icon: IconName,
-    action: () => void,
+    action: (event: MouseEvent) => void,
   ): HTMLButtonElement {
     const button = createEl("button");
     button.type = "button";
@@ -2019,6 +2074,7 @@ export class MapCanvas {
     this.styleButton.classList.toggle("is-active", open);
     this.styleButton.setAttribute("aria-pressed", String(open));
     this.summaryButton.classList.toggle("is-hidden", !this.canAddSummary());
+    this.exportButton.classList.toggle("is-hidden", !this.exportHost);
   }
 
   /** Re-renders the controller document. */

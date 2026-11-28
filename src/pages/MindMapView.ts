@@ -1,9 +1,11 @@
 import { Notice, Platform, Scope, TextFileView, type WorkspaceLeaf } from "obsidian";
+import { createExportHost } from "../api/obsidian/exportHost";
 import { createInlineResourceHost } from "../api/obsidian/inlineResources";
 import { MapCanvas } from "../components/map/MapCanvas";
 import { switchToSource } from "../components/source/SourceSwitch";
 import { VIEW_TYPE_MAP } from "../config/constants";
 import { DEFAULT_SETTINGS } from "../config/defaults";
+import type { ExportFormat } from "../types/export";
 import type { SimpleMindSettings } from "../types/settings";
 import type { MapViewState } from "../types/view";
 
@@ -98,6 +100,7 @@ export class MindMapView extends TextFileView {
       onOpenSettings: this.onOpenSettings,
       settings: this.getSettings(),
       inlineResources: createInlineResourceHost(this.app, () => this.file?.path ?? ""),
+      exportHost: createExportHost(this.app, () => this.file),
       isMac: Platform.isMacOS,
     });
     if (this.data) {
@@ -191,6 +194,15 @@ export class MindMapView extends TextFileView {
   /** Adds a summary for the selected siblings. */
   addSummary(): void {
     this.canvas?.addSummary();
+  }
+
+  /**
+   * Exports the whole map beside its file.
+   *
+   * @param format Target format.
+   */
+  exportMap(format: ExportFormat): void {
+    void this.canvas?.exportMap(format);
   }
 
   /** Edits the selected node. */

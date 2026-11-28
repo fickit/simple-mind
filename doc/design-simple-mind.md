@@ -497,6 +497,21 @@ collapsed to spaces.
   untouched; adding or removing covered siblings changes the covered range by position.
 - Example: `- Summary <!-- sm:{"summary":2} -->`.
 
+### 8.6 Export
+
+- The whole map exports to PNG, SVG, or a plain Markdown outline from the toolbar menu and the
+  command palette.
+- Image exports clone the live renderer: nodes keep whitelisted computed styles, edges and summary
+  brackets are reused from the SVG layer, interaction controls are removed, and collapsed count
+  bubbles stay.
+- The snapshot is a `foreignObject` SVG with a solid theme background and 48 px padding; PNG is
+  rasterized from it at 2× (capped at 8192 px per side). Inline images are inlined as data URLs;
+  unreadable images are dropped.
+- Markdown export strips frontmatter and `<!-- sm:{...} -->` markers but keeps outline text and
+  `<br>` line breaks.
+- Files are written next to the map using its basename, with a numeric suffix on collisions; existing
+  files are never overwritten. See `doc/design-export.md` for details and limits.
+
 ## 9. History and source synchronization
 
 ### 9.1 Command flow

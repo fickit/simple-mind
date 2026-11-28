@@ -80,7 +80,7 @@ export class MapRenderer {
   private readonly imageSizes = new ImageSizeCache();
   private inlineRefreshFrame: number | null = null;
   private destroyed = false;
-  private readonly cullingThreshold: number;
+  private cullingThreshold: number;
   private measurer: DomNodeMeasurer;
   private theme: ThemeDefinition;
   private dark: boolean;
@@ -419,6 +419,32 @@ export class MapRenderer {
   /** Returns the transformed world layer. */
   getWorldElement(): HTMLElement {
     return this.world;
+  }
+
+  /** Returns the layout bounds used by exporters. */
+  getLayoutBounds(): LayoutBounds | null {
+    return this.layout?.bounds ?? null;
+  }
+
+  /** Returns the node layer used by exporters. */
+  getNodesElement(): HTMLElement {
+    return this.nodesLayer;
+  }
+
+  /** Returns the SVG edge layer used by exporters. */
+  getEdgesElement(): SVGSVGElement {
+    return this.svg;
+  }
+
+  /** Mounts every node regardless of the viewport and returns a restore callback. */
+  mountAllForExport(): () => void {
+    const previous = this.cullingThreshold;
+    this.cullingThreshold = Number.POSITIVE_INFINITY;
+    this.refreshCulling();
+    return () => {
+      this.cullingThreshold = previous;
+      this.refreshCulling();
+    };
   }
 
   /** Focuses the canvas for keyboard interaction. */

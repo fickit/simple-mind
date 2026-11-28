@@ -8,6 +8,9 @@
   lines; dropping on the root nests it. Other nodes reflow automatically.
 - Select a contiguous run of siblings and add a summary; it sits beside the group with a bracket,
   is stored as a span marker, and can be edited or restyled like any node.
+- Export the whole map as a PNG or SVG image, or as a plain Markdown outline. Files are saved next
+  to the map with a numbered suffix instead of overwriting existing files; images and collapsed
+  count bubbles are included in the exported picture.
 
 ## 1.1.3 — 2026-11-28
 

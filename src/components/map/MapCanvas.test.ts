@@ -345,12 +345,14 @@ describe("MapCanvas", () => {
       "Fit",
       "Style",
       "Add summary",
+      "Export",
       "Source",
     ]);
     expect(buttons.map((button) => button.dataset.icon)).toEqual([
       "fit",
       "style",
       "summary",
+      "export",
       "source",
     ]);
     expect(menu.closest(".simple-mind-canvas")).toBeNull();

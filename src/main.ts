@@ -40,6 +40,9 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     "redo-map",
     "fit-map",
     "add-summary",
+    "export-map-png",
+    "export-map-svg",
+    "export-map-markdown",
   ];
 
   /** Registers the map view, commands, settings, and file-open fallbacks. */
@@ -187,6 +190,24 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
       t("command.addSummary"),
       (view) => view.canAddSummary(),
       (view) => view.addSummary(),
+    );
+    this.addMapCommand(
+      "export-map-png",
+      t("command.exportPng"),
+      () => true,
+      (view) => view.exportMap("png"),
+    );
+    this.addMapCommand(
+      "export-map-svg",
+      t("command.exportSvg"),
+      () => true,
+      (view) => view.exportMap("svg"),
+    );
+    this.addMapCommand(
+      "export-map-markdown",
+      t("command.exportMarkdown"),
+      () => true,
+      (view) => view.exportMap("markdown"),
     );
   }
 

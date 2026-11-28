@@ -44,6 +44,8 @@ Markdown outline underneath. No account, no lock-in.
   them. Resize any selected node from the dots at its bottom corners.
 - Select a contiguous run of siblings and add a **summary**: it sits beside the group with a bracket,
   can be renamed and styled like any node, and is stored as a span in the source.
+- Export the whole map as a **PNG** or **SVG** image, or a plain **Markdown** outline. Files are
+  written next to the map, and existing files are never overwritten.
 - Each file remembers its pan, zoom, and selected node.
 
 ### Linked to your vault
@@ -124,7 +126,10 @@ check their licenses before redistributing the files; the plugin does not ship t
    like any other node.
 6. **Style it.** Open the style panel from the floating menu and pick a theme, layout, and connector
    shape for the file, or restyle the selected node.
-7. **Edit the source.** The source button switches the same tab to Obsidian's Markdown editor, and
+7. **Export it.** Click the export icon in the floating menu, or run an **Export map as …** command,
+   to save a PNG or SVG image, or a plain Markdown outline, next to the map. If a file already has
+   that name, a number is appended instead of overwriting it.
+8. **Edit the source.** The source button switches the same tab to Obsidian's Markdown editor, and
    back to the map when you are done.
 
 ## Installation
