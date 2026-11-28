@@ -465,11 +465,13 @@ is inside the world layer, it inherits the current zoom transform.
 ### 8.3 Drag and drop
 
 - Drag starts after a four-pixel movement threshold.
-- Dropping on a non-root node inserts the dragged subtree immediately after that node, as a sibling.
-- Dropping on the root adds the subtree as a child of the root.
+- Dropping in the middle third of any node nests the dragged subtree under it; dropping in the
+  leading or trailing third inserts it before or after that node, as a sibling. The axis follows the
+  layout: vertical for the mind map and tree layouts, horizontal for the organization chart.
+- Dropping on the root always nests, because the root has no siblings.
 - There is no drop outline or insertion line; the floating node preview is the only feedback.
 - Drop on empty canvas: no change.
-- Hovering a collapsed root for 500 ms expands it.
+- Hovering a collapsed node for 500 ms expands it before the drop.
 - The change is one command on drop; dragging the root pans the map instead.
 
 ### 8.4 Clipboard

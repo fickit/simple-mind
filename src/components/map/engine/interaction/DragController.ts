@@ -9,6 +9,8 @@ export interface DragCallbacks {
   isCollapsed: (nodeId: string) => boolean;
   expand: (nodeId: string) => void;
   drop: (sourceId: string, targetId: string, position: DropPosition) => void;
+  /** Axis along which the current layout orders siblings. */
+  getDropAxis: () => "x" | "y";
   /** Pans the canvas while the root is dragged. */
   panBy: (dx: number, dy: number) => void;
 }
@@ -38,6 +40,28 @@ interface PanCandidate {
 
 const DRAG_THRESHOLD = 4;
 const EXPAND_DELAY = 500;
+
+/**
+ * Resolves a drop position from the pointer's offset along the layout axis.
+ *
+ * @param bounds Target node bounds in viewport coordinates.
+ * @param clientX Pointer x in viewport coordinates.
+ * @param clientY Pointer y in viewport coordinates.
+ * @param axis Axis along which the layout orders siblings.
+ */
+export function resolveDropPosition(
+  bounds: { top: number; left: number; width: number; height: number },
+  clientX: number,
+  clientY: number,
+  axis: "x" | "y",
+): DropPosition {
+  const start = axis === "x" ? bounds.left : bounds.top;
+  const size = axis === "x" ? bounds.width : bounds.height;
+  const offset = (axis === "x" ? clientX : clientY) - start;
+  if (offset < size / 3) return "before";
+  if (offset > (size * 2) / 3) return "after";
+  return "child";
+}
 
 /** Handles pointer-based node dragging and drop indicators. */
 export class DragController {
@@ -259,7 +283,14 @@ export class DragController {
       return;
     }
 
-    const position: DropPosition = this.callbacks.isRoot(nodeId) ? "child" : "after";
+    const position: DropPosition = this.callbacks.isRoot(nodeId)
+      ? "child"
+      : resolveDropPosition(
+          element.getBoundingClientRect(),
+          clientX,
+          clientY,
+          this.callbacks.getDropAxis(),
+        );
     const changed = this.target?.nodeId !== nodeId || this.target.position !== position;
     if (changed) {
       this.clearTarget();

@@ -225,6 +225,7 @@ export class MapCanvas {
       isCollapsed: (nodeId) => this.controller?.findNode(nodeId)?.collapsed ?? false,
       expand: (nodeId) => this.expandNode(nodeId),
       drop: (sourceId, targetId, position) => this.dropNode(sourceId, targetId, position),
+      getDropAxis: () => (this.controller?.getDocument().meta.layout === "org" ? "x" : "y"),
       panBy: (dx, dy) => this.renderer.panBy(dx, dy),
     });
 

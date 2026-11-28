@@ -37,9 +37,9 @@ Markdown outline underneath. No account, no lock-in.
   branch belongs to.
 - Drag on empty canvas to box-select nodes; the box and the covered nodes highlight live
   (Ctrl/Cmd/Shift adds). Alt+drag pans the canvas; Ctrl/Cmd+A selects all; drag the root node to move
-  the whole map. A single click selects the root; dragging a child onto another node places it right
-  after that node, while dropping on the root makes it a child. No drop outline or insertion line is
-  drawn.
+  the whole map. A single click selects the root; dragging a child onto the middle of any node nests
+  it there, and dropping near a node's edge inserts it before or after that node. No drop outline or
+  insertion line is drawn.
 - Select several nodes to restyle them together; the style panel and text shortcuts apply to all of
   them. Resize any selected node from the dots at its bottom corners.
 - Select a contiguous run of siblings and add a **summary**: it sits beside the group with a bracket,
@@ -112,7 +112,7 @@ check their licenses before redistributing the files; the plugin does not ship t
    | Drag on empty canvas | Box-select nodes; Ctrl/Cmd/Shift adds |
    | Alt + drag | Pan the canvas |
    | Drag the root node | Move the whole map |
-   | Drag a child node | Move it after the node you drop it on; drop on the root to nest it |
+   | Drag a child node | Drop on the middle to nest it; drop near an edge to insert before or after |
    | `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` | Undo / redo |
    | `Ctrl/Cmd+C`, `X`, `V` | Copy, cut, paste |
 
