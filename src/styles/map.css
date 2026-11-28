@@ -43,6 +43,10 @@
   color: var(--smui-ink);
 }
 
+.simple-mind-menu-button.is-hidden {
+  display: none;
+}
+
 .simple-mind-menu-button.is-active {
   background: var(--smui-accent);
   color: var(--smui-accent-ink);

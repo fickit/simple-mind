@@ -208,3 +208,25 @@ describe("MapRenderer line nodes", () => {
     host.remove();
   });
 });
+
+describe("MapRenderer summaries", () => {
+  it("draws a bracket for a summary node", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const renderer = new MapRenderer(host, OBSIDIAN_THEME, false);
+    const mapDocument = parseSource(
+      '# Root\n- A\n- B\n- Summary <!-- sm:{"summary":2} -->\n',
+    ).document;
+    expect(mapDocument).not.toBeNull();
+    renderer.render(mapDocument!);
+
+    const summaryNode = host.querySelector<HTMLElement>(".simple-mind-node.is-summary");
+    const bracket = host.querySelector<SVGPathElement>(".simple-mind-summary");
+    expect(summaryNode).not.toBeNull();
+    expect(bracket?.getAttribute("d")).toContain("H");
+    expect(bracket?.getAttribute("stroke")).not.toBeNull();
+
+    renderer.destroy();
+    host.remove();
+  });
+});

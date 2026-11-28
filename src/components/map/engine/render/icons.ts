@@ -27,6 +27,7 @@ export type IconName =
   | "shape-line"
   | "source"
   | "style"
+  | "summary"
   | "underline";
 
 /** One drawn piece of an icon: a stroke path or a letterform. */
@@ -102,6 +103,7 @@ const SHAPES: Record<IconName, IconShape[]> = {
   ],
   "shape-line": [{ glyph: "A" }, { d: "M2.5 13.75h11" }],
   source: [{ d: "M6 4.5 2.5 8 6 11.5" }, { d: "M10 4.5 13.5 8 10 11.5" }],
+  summary: [{ d: "M4 4v8" }, { d: "M4 4h3" }, { d: "M4 12h3" }, { d: "M9 6.5h3.5v3H9Z" }],
   style: [
     { d: "M3 4.5h10" },
     { d: "M6 3v3" },

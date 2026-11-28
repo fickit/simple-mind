@@ -112,6 +112,60 @@ export class MapController {
     return !!node && !!target && !containsNode(node, targetId);
   }
 
+  /** Returns true when a node is a summary block. */
+  isSummary(nodeId: string): boolean {
+    return (this.findNode(nodeId)?.summary ?? 0) > 0;
+  }
+
+  /** Returns true when the selected nodes form one contiguous sibling range. */
+  canSummarize(nodeIds: string[]): boolean {
+    return this.summaryRange(nodeIds) !== null;
+  }
+
+  /**
+   * Inserts a summary node after a contiguous run of sibling nodes.
+   *
+   * @param nodeIds Sibling nodes to summarize.
+   * @param label Summary label.
+   */
+  addSummary(nodeIds: string[], label: string): MindNode | null {
+    const range = this.summaryRange(nodeIds);
+    if (!range) return null;
+
+    const summary = createNode(label.trim());
+    summary.summary = range.nodes.length;
+    const previousSource = this.source;
+    range.parent.children.splice(range.insertIndex, 0, summary);
+    this.serializeAndCommit(previousSource);
+    return summary;
+  }
+
+  /** Validates a contiguous sibling selection and returns its parent range. */
+  private summaryRange(
+    nodeIds: string[],
+  ): { parent: MindNode; nodes: MindNode[]; insertIndex: number } | null {
+    const nodes = [...new Set(nodeIds)]
+      .map((nodeId) => this.findNode(nodeId))
+      .filter((node): node is MindNode => node !== null)
+      .filter((node) => !this.isRoot(node.id));
+    if (nodes.length === 0 || nodes.some((node) => node.summary)) return null;
+
+    const parent = this.findParent(nodes[0].id)?.parent;
+    if (!parent) return null;
+    if (nodes.some((node) => this.findParent(node.id)?.parent.id !== parent.id)) return null;
+
+    const indices = nodes
+      .map((node) => parent.children.findIndex((child) => child.id === node.id))
+      .sort((a, b) => a - b);
+    if (indices.some((index, offset) => index !== indices[0] + offset)) return null;
+
+    return {
+      parent,
+      nodes: indices.map((index) => parent.children[index]),
+      insertIndex: indices[indices.length - 1] + 1,
+    };
+  }
+
   /**
    * Updates per-file metadata and writes it to frontmatter.
    *

@@ -280,3 +280,26 @@ describe("MapController", () => {
     );
   });
 });
+
+describe("MapController summaries", () => {
+  it("adds a summary after a contiguous sibling selection", () => {
+    const { controller, document } = setup("# Root\n- A\n- B\n- C\n");
+    const ids = document.root.children.slice(0, 2).map((item) => item.id);
+
+    expect(controller.canSummarize(ids)).toBe(true);
+    const summary = controller.addSummary(ids, "Summary")!;
+    expect(controller.isSummary(summary.id)).toBe(true);
+    expect(controller.getSource()).toContain('- Summary <!-- sm:{"summary":2} -->');
+    expect(controller.getSource().indexOf("- Summary")).toBeGreaterThan(
+      controller.getSource().indexOf("- B"),
+    );
+  });
+
+  it("rejects non-contiguous siblings and the root", () => {
+    const { controller, document } = setup("# Root\n- A\n- B\n- C\n");
+    expect(
+      controller.canSummarize([document.root.children[0].id, document.root.children[2].id]),
+    ).toBe(false);
+    expect(controller.canSummarize([document.root.id])).toBe(false);
+  });
+});

@@ -39,6 +39,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     "undo-map",
     "redo-map",
     "fit-map",
+    "add-summary",
   ];
 
   /** Registers the map view, commands, settings, and file-open fallbacks. */
@@ -180,6 +181,12 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
       t("command.fit"),
       () => true,
       (view) => view.fit(),
+    );
+    this.addMapCommand(
+      "add-summary",
+      t("command.addSummary"),
+      (view) => view.canAddSummary(),
+      (view) => view.addSummary(),
     );
   }
 

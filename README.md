@@ -42,6 +42,8 @@ Markdown outline underneath. No account, no lock-in.
   drawn.
 - Select several nodes to restyle them together; the style panel and text shortcuts apply to all of
   them. Resize any selected node from the dots at its bottom corners.
+- Select a contiguous run of siblings and add a **summary**: it sits beside the group with a bracket,
+  can be renamed and styled like any node, and is stored as a span in the source.
 - Each file remembers its pan, zoom, and selected node.
 
 ### Linked to your vault
@@ -117,9 +119,12 @@ check their licenses before redistributing the files; the plugin does not ship t
 4. **Link notes and images.** While editing, type `[[` to search notes or `![[` to search images.
    Click a note link to open it in a new tab; click an image to enlarge it. External images also work
    with `![alt](https://…)`.
-5. **Style it.** Open the style panel from the floating menu and pick a theme, layout, and connector
+5. **Summarize a group.** Box-select a contiguous run of siblings, then click the summary icon in the
+   floating menu or run **Add summary**. The summary sits beside the group with a bracket; rename it
+   like any other node.
+6. **Style it.** Open the style panel from the floating menu and pick a theme, layout, and connector
    shape for the file, or restyle the selected node.
-6. **Edit the source.** The source button switches the same tab to Obsidian's Markdown editor, and
+7. **Edit the source.** The source button switches the same tab to Obsidian's Markdown editor, and
    back to the map when you are done.
 
 ## Installation
@@ -150,6 +155,14 @@ mindmap:
   - ![[field-notes.png|240]]
 - Launch <!-- sm:{"shape":"pill","bold":true} -->
 - [[Research notes]]
+```
+
+Summaries follow the siblings they cover and carry a span marker:
+
+```markdown
+- Interviews
+- Survey
+- Summary <!-- sm:{"summary":2} -->
 ```
 
 ## Feedback

@@ -82,6 +82,7 @@ export function parseSource(
       }
       root = createNode(parsed.label, nextId);
       root.style = parsed.style;
+      root.summary = parsed.summary;
       continue;
     }
 
@@ -118,6 +119,7 @@ export function parseSource(
     const node = createNode(parsed.label, nextId);
     node.style = parsed.style;
     node.side = parsed.side;
+    node.summary = parsed.summary;
     attachNode(root, node, indent, levels, lineNumber, errors);
   }
 

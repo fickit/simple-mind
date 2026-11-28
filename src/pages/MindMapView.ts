@@ -183,6 +183,16 @@ export class MindMapView extends TextFileView {
     this.canvas?.deleteSelected();
   }
 
+  /** Returns true when the selected siblings can become a summary. */
+  canAddSummary(): boolean {
+    return this.canvas?.canAddSummary() ?? false;
+  }
+
+  /** Adds a summary for the selected siblings. */
+  addSummary(): void {
+    this.canvas?.addSummary();
+  }
+
   /** Edits the selected node. */
   editSelected(): void {
     this.canvas?.editSelected();

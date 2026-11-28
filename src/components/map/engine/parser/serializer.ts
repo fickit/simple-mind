@@ -11,7 +11,7 @@ function normalizeLabel(text: string): string {
 
 /** Serializes one label with its optional per-node metadata marker. */
 function serializeLabel(node: MindNode): string {
-  return `${normalizeLabel(node.text)}${serializeNodeMarker(node.style, node.side)}`;
+  return `${normalizeLabel(node.text)}${serializeNodeMarker(node.style, node.side, node.summary)}`;
 }
 
 /** Serializes the node tree into a canonical unordered outline. */

@@ -78,5 +78,8 @@ export const INLINE_IMAGE_MAX_HEIGHT = 140;
 export const INLINE_IMAGE_PLACEHOLDER_WIDTH = 200;
 export const INLINE_IMAGE_PLACEHOLDER_HEIGHT = 120;
 
+/** Gap between a summary bracket and the node it attaches to. */
+export const SUMMARY_BRACKET_GAP = 12;
+
 /** Maximum number of inline autocomplete candidates shown while editing. */
 export const INLINE_SUGGESTION_LIMIT = 8;

@@ -335,7 +335,7 @@ describe("MapCanvas", () => {
     host.remove();
   });
 
-  it("floats three icon buttons over the canvas and toggles the panel", () => {
+  it("floats icon buttons over the canvas and toggles the panel", () => {
     const { host, canvas } = createCanvas("# Root\n- A\n");
     const menu = host.querySelector(".simple-mind-canvas-host > .simple-mind-menu")!;
     const buttons = Array.from(menu.querySelectorAll("button"));
@@ -344,9 +344,15 @@ describe("MapCanvas", () => {
     expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
       "Fit",
       "Style",
+      "Add summary",
       "Source",
     ]);
-    expect(buttons.map((button) => button.dataset.icon)).toEqual(["fit", "style", "source"]);
+    expect(buttons.map((button) => button.dataset.icon)).toEqual([
+      "fit",
+      "style",
+      "summary",
+      "source",
+    ]);
     expect(menu.closest(".simple-mind-canvas")).toBeNull();
     expect(host.querySelector(".simple-mind-toolbar")).toBeNull();
 

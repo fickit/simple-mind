@@ -13,10 +13,14 @@ function decodeLineBreaks(text: string): string {
 }
 
 /** Result of separating a node label from its inline metadata marker. */
-export interface ParsedNodeLabel {
-  label: string;
+export interface NodeMarker {
   style?: NodeStyle;
   side?: BranchSide;
+  summary?: number;
+}
+
+export interface ParsedNodeLabel extends NodeMarker {
+  label: string;
 }
 
 /** Reads a non-empty string field from a style object. */
@@ -97,11 +101,7 @@ function readEnum<T extends string>(
 }
 
 /** Parses the JSON payload of one inline metadata marker. */
-function parseNodeMarker(
-  raw: string,
-  line: number,
-  warnings: ParseWarning[],
-): { style?: NodeStyle; side?: BranchSide } {
+function parseNodeMarker(raw: string, line: number, warnings: ParseWarning[]): NodeMarker {
   let value: unknown;
   try {
     value = JSON.parse(raw);
@@ -146,6 +146,20 @@ function parseNodeMarker(
     warnings,
   );
   const textColor = readString(record, "textColor", line, warnings);
+  const summaryValue = record.summary;
+  let summary: number | undefined;
+  if (summaryValue !== undefined) {
+    if (
+      typeof summaryValue !== "number" ||
+      !Number.isInteger(summaryValue) ||
+      summaryValue < 1 ||
+      summaryValue > 1000
+    ) {
+      warnings.push({ line, message: "Node marker summary must be a positive integer." });
+    } else {
+      summary = summaryValue;
+    }
+  }
   const bold = readBoolean(record, "bold", line, warnings);
   const italic = readBoolean(record, "italic", line, warnings);
   const underline = readBoolean(record, "underline", line, warnings);
@@ -176,6 +190,7 @@ function parseNodeMarker(
   return {
     style: Object.keys(style).length > 0 ? style : undefined,
     side,
+    summary,
   };
 }
 
@@ -207,9 +222,11 @@ export function extractNodeLabel(
 export function serializeNodeMarker(
   style: NodeStyle | undefined,
   side: BranchSide | undefined,
+  summary: number | undefined,
 ): string {
   const record: Record<string, unknown> = {};
   if (side !== undefined) record.side = side;
+  if (summary !== undefined) record.summary = summary;
   if (style?.shape !== undefined) record.shape = style.shape;
   if (style?.fill !== undefined) record.fill = style.fill;
   if (style?.borderColor !== undefined) record.borderColor = style.borderColor;

@@ -202,6 +202,7 @@ interface MindNode {
   collapsed: boolean;
   collapsedLeft?: boolean;
   collapsedRight?: boolean;
+  summary?: number;
   style?: NodeStyle;
   side?: 'left' | 'right';
 }
@@ -477,6 +478,22 @@ The internal clipboard stores a subtree as tree data and as serialized outline t
 the subtree as a child of the selected node. If the internal clipboard is empty, the system clipboard
 text is parsed as an outline when possible; otherwise it becomes a single node label with newlines
 collapsed to spaces.
+
+### 8.5 Summaries
+
+- A summary is a list item placed after a contiguous run of its siblings. Its marker carries
+  `"summary": N`, the number of preceding flow siblings it covers.
+- Creation requires selected siblings under the same parent; a selected root is ignored, and the
+  command asks for one or more contiguous siblings. The controller inserts the default `Summary`
+  node after the last covered sibling and opens its label for editing.
+- Summary nodes are excluded from the parent's normal flow. Horizontal layouts place them beside the
+  covered range and vertical layouts below it, with a bracket joining the range to the summary.
+  A summary may keep its own children; they lay out from the summary node.
+- Summary brackets use the summary's branch color and the connector width. They are redrawn with the
+  map and culled like the other SVG layers.
+- Summary nodes cannot be dragged or used as drop targets. Deleting one leaves the covered nodes
+  untouched; adding or removing covered siblings changes the covered range by position.
+- Example: `- Summary <!-- sm:{"summary":2} -->`.
 
 ## 9. History and source synchronization
 

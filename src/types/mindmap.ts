@@ -46,6 +46,8 @@ export interface MindNode {
   collapsedLeft?: boolean;
   /** Runtime collapse state for the right branch group of a mind-map root. */
   collapsedRight?: boolean;
+  /** Number of preceding flow siblings this node summarizes. */
+  summary?: number;
   style?: NodeStyle;
   side?: BranchSide;
 }

@@ -6,6 +6,8 @@
 - Selected nodes show corner handles for free width resizing; the width is saved per node.
 - Dropping a child on another node inserts it after that node without drop outlines or insertion
   lines; dropping on the root nests it. Other nodes reflow automatically.
+- Select a contiguous run of siblings and add a summary; it sits beside the group with a bracket,
+  is stored as a span marker, and can be edited or restyled like any node.
 
 ## 1.1.3 — 2026-11-28
 

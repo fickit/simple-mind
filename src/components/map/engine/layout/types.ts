@@ -28,6 +28,13 @@ export interface EdgeLayout {
   side: "left" | "right" | "down";
 }
 
+/** A summary bracket relation between a summary node and covered siblings. */
+export interface SummaryLayout {
+  summaryId: string;
+  coveredIds: string[];
+  side: "left" | "right" | "down";
+}
+
 /** World-space bounds of a laid-out map. */
 export interface LayoutBounds {
   x1: number;
@@ -42,5 +49,6 @@ export interface LayoutBounds {
 export interface LayoutResult {
   nodes: PositionedNode[];
   edges: EdgeLayout[];
+  summaries: SummaryLayout[];
   bounds: LayoutBounds;
 }

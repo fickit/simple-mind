@@ -276,3 +276,12 @@ describe("node width style", () => {
     expect(serializeDocument(result.document!)).toContain('"width":320');
   });
 });
+
+describe("summary nodes", () => {
+  it("round-trips the summary span marker", () => {
+    const result = parseSource('# Root\n- A\n- B\n- Summary <!-- sm:{"summary":2} -->\n');
+    expect(result.errors).toEqual([]);
+    expect(result.document!.root.children[2].summary).toBe(2);
+    expect(serializeDocument(result.document!)).toContain('"summary":2');
+  });
+});

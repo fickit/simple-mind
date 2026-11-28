@@ -103,6 +103,7 @@ export class MapCanvas {
   private readonly fitButton: HTMLButtonElement;
   private readonly sourceButton: HTMLButtonElement;
   private readonly styleButton: HTMLButtonElement;
+  private readonly summaryButton: HTMLButtonElement;
   private sidebarPane!: HTMLElement;
   private sidebarLabelSeq = 0;
   private sidebarSelectMirror!: HTMLSpanElement;
@@ -213,8 +214,13 @@ export class MapCanvas {
     });
     this.editor = new InlineEditor(this.renderer.getWorldElement());
     this.drag = new DragController(this.canvasEl, {
-      isDraggable: (nodeId) => this.canEdit() && this.controller?.isRoot(nodeId) === false,
-      canDrop: (sourceId, targetId) => this.controller?.canMove(sourceId, targetId) ?? false,
+      isDraggable: (nodeId) =>
+        this.canEdit() &&
+        this.controller?.isRoot(nodeId) === false &&
+        this.controller?.isSummary(nodeId) === false,
+      canDrop: (sourceId, targetId) =>
+        (this.controller?.canMove(sourceId, targetId) ?? false) &&
+        this.controller?.isSummary(targetId) === false,
       isRoot: (nodeId) => this.controller?.isRoot(nodeId) ?? true,
       isCollapsed: (nodeId) => this.controller?.findNode(nodeId)?.collapsed ?? false,
       expand: (nodeId) => this.expandNode(nodeId),
@@ -230,6 +236,9 @@ export class MapCanvas {
     );
     this.styleButton = this.createToolbarButton(menu, t("toolbar.style"), "style", () =>
       this.toggleSidebar(),
+    );
+    this.summaryButton = this.createToolbarButton(menu, t("toolbar.summary"), "summary", () =>
+      this.addSummary(),
     );
     this.sourceButton = this.createToolbarButton(
       menu,
@@ -357,6 +366,32 @@ export class MapCanvas {
     return this.selectedId;
   }
 
+  /** Returns true when the selected siblings can become a summary. */
+  canAddSummary(): boolean {
+    const controller = this.controller;
+    if (!controller || this.readOnly || this.editor.isOpen()) return false;
+    return controller.canSummarize(this.renderer.getSelectedIds());
+  }
+
+  /** Creates a summary after the selected siblings and edits its label. */
+  addSummary(): void {
+    const controller = this.controller;
+    if (!controller) return;
+    const selected = this.renderer.getSelectedIds();
+    if (!controller.canSummarize(selected)) {
+      this.onNotice(t("notice.summaryRange"));
+      return;
+    }
+    const summary = controller.addSummary(selected, t("summary.default"));
+    if (!summary) return;
+
+    this.rerender(false);
+    this.renderer.selectNode(summary.id);
+    this.renderer.focus();
+    this.updateToolbar();
+    this.openEditor(summary.id, summary.text, false);
+  }
+
   /** Returns every selected node id. */
   getSelectedIds(): string[] {
     return this.renderer.getSelectedIds();
@@ -400,6 +435,7 @@ export class MapCanvas {
   refreshLanguage(): void {
     this.fitButton.setAttribute("aria-label", t("toolbar.fit"));
     this.styleButton.setAttribute("aria-label", t("toolbar.style"));
+    this.summaryButton.setAttribute("aria-label", t("toolbar.summary"));
     this.sourceButton.setAttribute("aria-label", t("toolbar.source"));
     this.buildSidebar();
     this.syncSidebar();
@@ -1981,6 +2017,7 @@ export class MapCanvas {
     const open = !this.sidebarEl.classList.contains("is-collapsed");
     this.styleButton.classList.toggle("is-active", open);
     this.styleButton.setAttribute("aria-pressed", String(open));
+    this.summaryButton.classList.toggle("is-hidden", !this.canAddSummary());
   }
 
   /** Re-renders the controller document. */

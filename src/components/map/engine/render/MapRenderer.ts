@@ -1,6 +1,7 @@
 import {
   CULLING_MARGIN,
   CULLING_THRESHOLD,
+  SUMMARY_BRACKET_GAP,
   ZOOM_MAX,
   ZOOM_MIN,
 } from "../../../../config/constants";
@@ -56,6 +57,7 @@ export class MapRenderer {
   private readonly nodeEls = new Map<string, HTMLElement>();
   private readonly edgeEls = new Map<string, SVGPathElement>();
   private readonly lineEls = new Map<string, SVGLineElement>();
+  private readonly summaryEls = new Map<string, SVGPathElement>();
   private readonly renderedText = new Map<string, string>();
   private readonly colors = new Map<string, string>();
   private readonly sideColors = new Map<string, string>();
@@ -212,6 +214,7 @@ export class MapRenderer {
     this.updateNodes(document, this.layout, tokens, view);
     this.updateEdges(this.layout, tokens, view);
     this.updateLineNodes(this.layout, tokens, view);
+    this.updateSummaryBrackets(this.layout, tokens, view);
     if (options.fit ?? this.pendingFit) {
       this.fit();
     }
@@ -249,6 +252,7 @@ export class MapRenderer {
     this.updateNodes(this.document, this.layout, tokens, view);
     this.updateEdges(this.layout, tokens, view);
     this.updateLineNodes(this.layout, tokens, view);
+    this.updateSummaryBrackets(this.layout, tokens, view);
   }
 
   /** Removes all rendered content. */
@@ -261,6 +265,7 @@ export class MapRenderer {
     this.nodeEls.clear();
     this.edgeEls.clear();
     this.lineEls.clear();
+    this.summaryEls.clear();
     this.renderedText.clear();
     this.colors.clear();
     this.sideColors.clear();
@@ -356,6 +361,7 @@ export class MapRenderer {
     this.nodeEls.clear();
     this.edgeEls.clear();
     this.lineEls.clear();
+    this.summaryEls.clear();
     this.renderedText.clear();
   }
 
@@ -670,6 +676,75 @@ export class MapRenderer {
     }
   }
 
+  /** Draws the bracket that links a summary node to the siblings it covers. */
+  private updateSummaryBrackets(
+    layout: LayoutResult,
+    tokens: ThemeTokens,
+    view: WorldRect | null,
+  ): void {
+    const positions = new Map(layout.nodes.map((node) => [node.node.id, node]));
+    const mounted = new Set<string>();
+
+    for (const relation of layout.summaries) {
+      const summary = positions.get(relation.summaryId);
+      if (!summary) continue;
+      const covered = relation.coveredIds
+        .map((nodeId) => positions.get(nodeId))
+        .filter((node): node is PositionedNode => node !== undefined);
+      if (covered.length === 0) continue;
+      if (
+        view &&
+        !intersectsWorldRect(summary, view) &&
+        !covered.some((node) => intersectsWorldRect(node, view))
+      ) {
+        continue;
+      }
+
+      mounted.add(relation.summaryId);
+      let path = this.summaryEls.get(relation.summaryId);
+      if (!path) {
+        path = createSvg("path");
+        path.classList.add("simple-mind-summary");
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        this.svg.appendChild(path);
+        this.summaryEls.set(relation.summaryId, path);
+      }
+
+      const summaryCenterY = summary.y + summary.height / 2;
+      const summaryCenterX = summary.x + summary.width / 2;
+      const y1 = Math.min(...covered.map((node) => node.y));
+      const y2 = Math.max(...covered.map((node) => node.y + node.height));
+      const x1 = Math.min(...covered.map((node) => node.x));
+      const x2 = Math.max(...covered.map((node) => node.x + node.width));
+
+      let d: string;
+      if (relation.side === "down") {
+        const bracketY = summary.y - SUMMARY_BRACKET_GAP;
+        d = `M ${x1} ${bracketY} H ${x2} M ${summaryCenterX} ${bracketY} V ${summary.y}`;
+      } else {
+        const bracketX =
+          relation.side === "right"
+            ? summary.x - SUMMARY_BRACKET_GAP
+            : summary.x + summary.width + SUMMARY_BRACKET_GAP;
+        const stemX = relation.side === "right" ? summary.x : summary.x + summary.width;
+        d = `M ${stemX} ${summaryCenterY} H ${bracketX} M ${bracketX} ${y1} V ${y2}`;
+      }
+
+      path.setAttribute("d", d);
+      path.setAttribute("stroke", this.colors.get(relation.summaryId) ?? tokens.selection.outline);
+      path.setAttribute("stroke-width", String(tokens.branch.lineWidth));
+      path.setAttribute("stroke-opacity", String(tokens.branch.opacity));
+    }
+
+    for (const [nodeId, path] of this.summaryEls) {
+      if (mounted.has(nodeId)) continue;
+      path.remove();
+      this.summaryEls.delete(nodeId);
+    }
+  }
+
   /** Creates a node element and its stable children. */
   private ensureNodeElement(nodeId: string): HTMLElement {
     const existing = this.nodeEls.get(nodeId);
@@ -767,6 +842,7 @@ export class MapRenderer {
       `shape-${visual.shape}`,
       isRoot ? "is-root" : "",
       isMediaOnlyLabel(node.text) ? "is-media" : "",
+      node.summary ? "is-summary" : "",
       selected ? "is-selected" : "",
       this.previewIds.has(node.id) ? "is-marquee-hit" : "",
       this.editingNodeId === node.id ? "is-editing" : "",

@@ -134,3 +134,20 @@ describe("layoutDocument", () => {
     expect(result.bounds.y2).toBeGreaterThanOrEqual(find(result, "b").y);
   });
 });
+
+describe("summary layout", () => {
+  it("places a summary beside the siblings it covers", () => {
+    const summary = node("s", "S");
+    summary.summary = 2;
+    const root = node("r", "R", [node("a", "A"), node("b", "B"), summary, node("c", "C")]);
+    const result = layoutDocument(root, meta({ layout: "tree-right" }), measure);
+
+    const a = find(result, "a");
+    const b = find(result, "b");
+    const s = find(result, "s");
+    expect(result.edges).toHaveLength(3);
+    expect(result.summaries).toEqual([{ summaryId: "s", coveredIds: ["a", "b"], side: "right" }]);
+    expect(s.x).toBeGreaterThan(a.x + a.width);
+    expect(s.y + s.height / 2).toBeCloseTo((a.y + b.y + b.height) / 2);
+  });
+});
