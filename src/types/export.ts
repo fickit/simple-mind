@@ -13,7 +13,7 @@ export interface ExportHost {
    * @param name Vault target or alt text recorded on the image.
    * @returns A data URL, or null when the image cannot be read.
    */
-  resolveImage(source: string, name: string): Promise<string | null>;
+  resolveImage: (source: string, name: string) => Promise<string | null>;
   /**
    * Writes export data next to the map file.
    *
@@ -21,5 +21,5 @@ export interface ExportHost {
    * @param data Text or binary contents.
    * @returns The saved vault path, with a numeric suffix when the name is taken.
    */
-  save(extension: ExportExtension, data: string | ArrayBuffer): Promise<string>;
+  save: (extension: ExportExtension, data: string | ArrayBuffer) => Promise<string>;
 }

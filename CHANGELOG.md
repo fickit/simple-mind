@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.5 — 2026-11-30
+
+- Fix the community-review static-style finding in the node measurer by setting the temporary
+  measurement styles through Obsidian's CSS helper.
+- Type the export host callbacks as function properties so passing them around no longer raises the
+  review's unbound-method warning.
+
 ## 1.1.4 — 2026-11-28
 
 - Style changes and text-style shortcuts now apply to every selected node, not just the primary one.

@@ -110,11 +110,9 @@ export class DomNodeMeasurer {
       ? "0"
       : `${this.tokens.node.paddingY}px ${this.tokens.node.paddingX}px`;
     if (fixedWidth !== undefined) {
-      this.inner.style.width = `${fixedWidth}px`;
-      this.inner.style.maxWidth = "none";
+      this.inner.setCssStyles({ width: `${fixedWidth}px`, maxWidth: "none" });
     } else {
-      this.inner.style.width = "";
-      this.inner.style.maxWidth = `${this.meta.maxWidth}px`;
+      this.inner.setCssStyles({ width: "", maxWidth: `${this.meta.maxWidth}px` });
     }
     this.inner.style.border =
       mediaOnly || borderWidth <= 0 ? "none" : `${borderWidth}px solid transparent`;
