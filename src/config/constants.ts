@@ -81,6 +81,9 @@ export const INLINE_IMAGE_PLACEHOLDER_HEIGHT = 120;
 /** Gap between a summary bracket and the node it attaches to. */
 export const SUMMARY_BRACKET_GAP = 12;
 
+/** Length of the short end caps that point at covered nodes. */
+export const SUMMARY_BRACKET_CAP = 10;
+
 /** Whitespace kept around an exported map. */
 export const EXPORT_PADDING = 48;
 

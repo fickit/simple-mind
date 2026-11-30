@@ -1,6 +1,7 @@
 import {
   CULLING_MARGIN,
   CULLING_THRESHOLD,
+  SUMMARY_BRACKET_CAP,
   SUMMARY_BRACKET_GAP,
   ZOOM_MAX,
   ZOOM_MIN,
@@ -748,14 +749,20 @@ export class MapRenderer {
       let d: string;
       if (relation.side === "down") {
         const bracketY = summary.y - SUMMARY_BRACKET_GAP;
-        d = `M ${x1} ${bracketY} H ${x2} M ${summaryCenterX} ${bracketY} V ${summary.y}`;
+        const capTop = bracketY - SUMMARY_BRACKET_CAP;
+        d =
+          `M ${x1} ${bracketY} H ${x2} M ${summaryCenterX} ${bracketY} V ${summary.y}` +
+          ` M ${x1} ${bracketY} V ${capTop} M ${x2} ${bracketY} V ${capTop}`;
       } else {
         const bracketX =
           relation.side === "right"
             ? summary.x - SUMMARY_BRACKET_GAP
             : summary.x + summary.width + SUMMARY_BRACKET_GAP;
         const stemX = relation.side === "right" ? summary.x : summary.x + summary.width;
-        d = `M ${stemX} ${summaryCenterY} H ${bracketX} M ${bracketX} ${y1} V ${y2}`;
+        const cap = relation.side === "right" ? -SUMMARY_BRACKET_CAP : SUMMARY_BRACKET_CAP;
+        d =
+          `M ${stemX} ${summaryCenterY} H ${bracketX} M ${bracketX} ${y1} V ${y2}` +
+          ` M ${bracketX} ${y1} h ${cap} M ${bracketX} ${y2} h ${cap}`;
       }
 
       path.setAttribute("d", d);

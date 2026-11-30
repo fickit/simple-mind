@@ -4,7 +4,7 @@ A Markdown-outline mind map editor for Obsidian.
 
 [github.com/fickit/simple-mind](https://github.com/fickit/simple-mind)
 
-> Status: 1.1.4
+> Status: 1.1.5
 
 Simple Mind turns a plain `.mindmap` file into a polished, interactive map — and keeps it a plain
 Markdown outline underneath. No account, no lock-in.
@@ -29,6 +29,12 @@ Markdown outline underneath. No account, no lock-in.
 
 ## Features
 
+### See it in action
+
+![Adding two branches inline and committing with Enter](doc/images/edit.webp)
+
+![Dragging a branch onto another node; the dashed target and insertion bar show where it lands](doc/images/drag.webp)
+
 ### Maps that fit the way you think
 
 - Four layouts: mind map, tree to the right, tree to the left, and organization chart.
@@ -47,6 +53,8 @@ Markdown outline underneath. No account, no lock-in.
 - Export the whole map as a **PNG** or **SVG** image, or a plain **Markdown** outline. Files are
   written next to the map, and existing files are never overwritten.
 - Each file remembers its pan, zoom, and selected node.
+
+![Exporting a map as SVG from the floating menu](doc/images/export.webp)
 
 ### Linked to your vault
 
@@ -68,6 +76,8 @@ Markdown outline underneath. No account, no lock-in.
 - A line node puts its label above the branch line itself: the line is the node body, shares the
   connector's color and width, and carries into its child branches.
 - Font family, connector color, and connector thickness are global defaults in the settings tab.
+
+![Switching the layout and a node shape from the style panel](doc/images/style.webp)
 
 ## Handwriting fonts
 

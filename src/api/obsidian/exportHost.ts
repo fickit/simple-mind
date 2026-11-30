@@ -80,7 +80,7 @@ async function saveExport(
   extension: ExportExtension,
   data: string | ArrayBuffer,
 ): Promise<string> {
-  const folder = file?.parent?.path ?? "";
+  const folder = (file?.parent?.path ?? "").split("/").filter(Boolean).join("/");
   const base = file?.basename ?? "mindmap";
   const name = (suffix: number): string =>
     `${folder ? `${folder}/` : ""}${base}${suffix > 1 ? ` ${suffix}` : ""}.${extension}`;

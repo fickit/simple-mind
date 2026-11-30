@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Summary brackets gain short end caps that point at the nodes they cover.
+- Exporting a map at the vault root no longer shows a doubled slash in the saved path.
+- The README now shows animated demos of editing, dragging, styling, and exporting.
+
 ## 1.1.5 — 2026-11-30
 
 - Fix the community-review static-style finding in the node measurer by setting the temporary
