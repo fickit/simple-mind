@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.6 — 2026-11-30
 
 - Summary brackets gain short end caps that point at the nodes they cover.
 - Exporting a map at the vault root no longer shows a doubled slash in the saved path.
