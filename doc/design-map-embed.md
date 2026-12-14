@@ -21,8 +21,8 @@ The `.mindmap` file stays the single source of truth; the embed is another view 
 
 ### In scope
 
-- Markdown post-processing of Obsidian embed nodes targeting `.mindmap` files, including the
-  native file-card DOM and delayed embed filling.
+- Markdown post-processing for reading mode and a DOM observer for Live Preview, both replacing
+  Obsidian's native file-card DOM for `.mindmap` targets.
 - Link resolution against the containing note, ignoring heading subpaths.
 - A complete `MapCanvas` instance in the note: editing, dragging, collapse, style panel, export,
   inline links and images, and light/dark themes.
@@ -67,10 +67,10 @@ back to the default.
 ### 4.1 Detecting embeds
 
 `embedNodeTarget` reads `src`, `data-src`, `data-path`, `data-href`, `alt`, `title`, and finally the
-node's text, so different Obsidian embed shapes are handled. The post processor mounts immediately
-and retries once on the next tick because Obsidian can fill file embeds asynchronously. Each matched
-node is replaced with a fresh wrapper, so a late fill cannot overwrite the map and a second scan
-will not mount it twice.
+node's text, so different Obsidian embed shapes are handled. Reading mode mounts through a Markdown
+post processor with a delayed second pass; Live Preview is handled by a frame-batched DOM observer
+over `.cm-editor`. Each matched node is replaced with a fresh wrapper, so a late fill cannot
+overwrite the map and a second scan will not mount it twice.
 
 ### 4.2 Host adapter
 

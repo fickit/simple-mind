@@ -21,6 +21,7 @@ import { FILE_EXTENSION, VIEW_TYPE_MAP } from "./config/constants";
 import { DEFAULT_SETTINGS } from "./config/defaults";
 import { setLanguage, t } from "./config/i18n";
 import { MindMapView } from "./pages/MindMapView";
+import type { MapEmbedHost } from "./types/embed";
 import type { SimpleMindSettings, SimpleMindSettingsHost } from "./types/settings";
 import type { MapViewState } from "./types/view";
 
@@ -30,6 +31,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
   settings: SimpleMindSettings = DEFAULT_SETTINGS;
 
   private viewStates: Record<string, MapViewState> = {};
+  private embedHost!: MapEmbedHost;
   private readonly embeds = new Set<MapEmbed>();
   private readonly openAsMapMenus = new WeakSet<Menu>();
   private statusBarEl: HTMLElement | null = null;
@@ -77,7 +79,14 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     this.addSettingTab(new SettingsTab(this.app, this));
     this.registerFileHandlers();
     this.registerFileExtension();
+    this.embedHost = createMapEmbedHost(
+      this.app,
+      () => this.settings,
+      (file) => this.openMapFile(file),
+      () => this.openSettingsTab(),
+    );
     this.registerMapEmbeds();
+    this.registerLiveEmbeds();
     this.registerEmbedRefresh();
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
@@ -111,37 +120,10 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
 
   /** Registers the Markdown post processor that replaces map embeds with live maps. */
   private registerMapEmbeds(): void {
-    const host = createMapEmbedHost(
-      this.app,
-      () => this.settings,
-      (file) => {
-        this.openMapFile(file);
-      },
-      () => this.openSettingsTab(),
-    );
-
     const mount = (element: HTMLElement, context: MarkdownPostProcessorContext): void => {
       const selector = ".internal-embed, .file-embed, [data-embed]";
-      const nodes = Array.from(element.querySelectorAll<HTMLElement>(selector));
-      for (const node of nodes) {
-        if (node.classList.contains("simple-mind-embed")) continue;
-        const target = embedNodeTarget(node);
-        if (!target) continue;
-
-        const path = host.resolve(target, context.sourcePath);
-        if (!path) continue;
-
-        const height = embedHeight(node.getAttribute("alt"));
-        const wrapper = node.ownerDocument.createElement("div");
-        node.replaceWith(wrapper);
-        const embed = new MapEmbed(wrapper, {
-          path,
-          height,
-          host,
-          onUnload: () => this.embeds.delete(embed),
-        });
-        this.embeds.add(embed);
-        context.addChild(embed);
+      for (const node of Array.from(element.querySelectorAll<HTMLElement>(selector))) {
+        this.mountEmbed(node, context.sourcePath, context);
       }
     };
 
@@ -152,6 +134,64 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
         if (element.isConnected) mount(element, context);
       }, 0);
     });
+  }
+
+  /**
+   * Replaces one Obsidian embed node with an editable map.
+   *
+   * @param node Rendered embed node.
+   * @param sourcePath Path of the note containing the embed.
+   * @param context Reading-mode context that owns the embed's lifecycle.
+   */
+  private mountEmbed(
+    node: HTMLElement,
+    sourcePath: string,
+    context?: MarkdownPostProcessorContext,
+  ): void {
+    if (node.classList.contains("simple-mind-embed") || !node.isConnected) return;
+    const target = embedNodeTarget(node);
+    if (!target) return;
+
+    const path = this.embedHost.resolve(target, sourcePath);
+    if (!path) return;
+
+    const wrapper = node.ownerDocument.createElement("div");
+    node.replaceWith(wrapper);
+    const embed = new MapEmbed(wrapper, {
+      path,
+      height: embedHeight(node.getAttribute("alt")),
+      host: this.embedHost,
+      onUnload: () => this.embeds.delete(embed),
+    });
+    this.embeds.add(embed);
+    if (context) context.addChild(embed);
+    else void embed.onload();
+  }
+
+  /** Replaces native embeds that Live Preview renders in the CodeMirror editor. */
+  private registerLiveEmbeds(): void {
+    let frame: number | null = null;
+    const scan = (): void => {
+      frame = null;
+      const sourcePath = this.app.workspace.getActiveFile()?.path ?? "";
+      const selector =
+        ".cm-editor .internal-embed, .cm-editor .file-embed, .cm-editor [data-embed]";
+      for (const node of Array.from(document.querySelectorAll<HTMLElement>(selector))) {
+        this.mountEmbed(node, sourcePath);
+      }
+    };
+    const schedule = (): void => {
+      if (frame !== null) return;
+      frame = window.requestAnimationFrame(scan);
+    };
+    const observer = new MutationObserver(schedule);
+    observer.observe(document.body, { childList: true, subtree: true });
+    this.registerEvent(this.app.workspace.on("active-leaf-change", schedule));
+    this.register(() => {
+      observer.disconnect();
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    });
+    schedule();
   }
 
   /** Refreshes embedded maps when their source or the app theme changes. */
@@ -196,6 +236,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
   private forEachEmbed(path: string | null, action: (embed: MapEmbed) => void): void {
     for (const embed of [...this.embeds]) {
       if (!embed.containerEl.isConnected) {
+        embed.onunload();
         this.embeds.delete(embed);
         continue;
       }
