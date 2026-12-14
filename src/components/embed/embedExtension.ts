@@ -42,9 +42,7 @@ class MapEmbedWidget extends WidgetType {
   /** Reuses the mounted map when the link did not change. */
   eq(other: WidgetType): boolean {
     return (
-      other instanceof MapEmbedWidget &&
-      other.path === this.path &&
-      other.height === this.height
+      other instanceof MapEmbedWidget && other.path === this.path && other.height === this.height
     );
   }
 

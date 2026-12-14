@@ -365,7 +365,10 @@ export class MapCanvas {
     if (map.width < 1 || map.height < 1) return true;
     if (view.width < 1 || view.height < 1) return false;
     return (
-      map.right < view.left || map.left > view.right || map.bottom < view.top || map.top > view.bottom
+      map.right < view.left ||
+      map.left > view.right ||
+      map.bottom < view.top ||
+      map.top > view.bottom
     );
   }
 
