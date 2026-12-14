@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.7 — 2026-12-14
+
+- Embed a map in any note with `![[Name.mindmap]]` and edit it right there; every change saves back
+  to the `.mindmap` file.
+- Embeds work in Reading view and in Live Preview, where the raw link comes back while the cursor
+  sits on that line.
+- The embed keeps a compact toolbar — fit and open — and puts the file name in the bottom-left
+  corner with no bar behind it.
+- `![[Name.mindmap|320]]` sets the embed height.
+- Editing the map in its own tab updates every open embed in place, without resetting pan or zoom.
+- Embeds restore themselves when you come back to a tab, or after Obsidian re-renders the note.
+- The README gains an animated walkthrough from a new note to the full map view.
+
 ## 1.1.6 — 2026-11-30
 
 - Summary brackets gain short end caps that point at the nodes they cover.
