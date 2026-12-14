@@ -1,4 +1,4 @@
-/* Embedded maps are previews: the renderer is visible but never interactive. */
+/* Embedded maps are edited in place; only the caption opens the full view. */
 .simple-mind-embed {
   display: block;
   margin: 1em 0;
@@ -6,30 +6,26 @@
   border-radius: 8px;
   overflow: hidden;
   background: var(--smui-paper);
-  cursor: pointer;
-  transition: border-color var(--smui-duration) var(--smui-ease);
 }
 
-.simple-mind-embed:hover {
-  border-color: var(--smui-accent);
-}
-
-.simple-mind-embed:focus-visible {
-  outline: 2px solid var(--smui-accent);
-  outline-offset: 2px;
-}
-
-.simple-mind-embed-preview {
+.simple-mind-embed-surface {
   position: relative;
-  height: var(--sm-embed-height, 260px);
+  height: var(--sm-embed-height, 360px);
+  min-height: 240px;
   overflow: hidden;
-  background: var(--sm-canvas-bg, var(--smui-paper));
-  pointer-events: none;
 }
 
-.simple-mind-embed-preview .simple-mind-canvas,
-.simple-mind-embed-preview .simple-mind-measure {
-  pointer-events: none;
+.simple-mind-embed-surface .simple-mind-map {
+  height: 100%;
+}
+
+.simple-mind-embed-surface .simple-mind-sidebar {
+  flex-basis: 220px;
+  width: 220px;
+}
+
+.simple-mind-embed-surface .simple-mind-sidebar-inner {
+  width: 220px;
 }
 
 .simple-mind-embed-caption {
@@ -57,8 +53,34 @@
   font-weight: 600;
 }
 
-.simple-mind-embed-hint {
+.simple-mind-embed .simple-mind-embed-open {
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-left: auto;
+  padding: 3px 8px;
+  border: 1px solid var(--smui-hairline);
+  border-radius: 4px;
+  background: var(--smui-panel);
+  color: var(--smui-ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.simple-mind-embed .simple-mind-embed-open:hover {
+  border-color: var(--smui-accent);
+  background: var(--smui-hover);
+}
+
+.simple-mind-embed .simple-mind-embed-open:focus-visible {
+  outline: 2px solid var(--smui-accent);
+  outline-offset: 2px;
+}
+
+.simple-mind-embed-open svg {
+  width: 13px;
+  height: 13px;
 }
 
 .simple-mind-embed-placeholder {

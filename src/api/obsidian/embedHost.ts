@@ -1,26 +1,35 @@
-import { type App, TFile } from "obsidian";
+import { type App, Notice, Platform, TFile } from "obsidian";
 import type { MapEmbedHost } from "../../types/embed";
 import type { SimpleMindSettings } from "../../types/settings";
+import { createExportHost } from "./exportHost";
+import { createInlineResourceHost } from "./inlineResources";
 
 /**
- * Builds the Obsidian-backed services used by embedded map previews.
+ * Builds the Obsidian-backed services used by embedded maps.
  *
  * @param app Obsidian app instance.
  * @param getSettings Reads the current plugin settings.
- * @param openFile Opens a resolved mind map file in its map view.
+ * @param openMap Opens a resolved mind map file in its map view.
+ * @param openSettings Opens the plugin settings tab.
  */
 export function createMapEmbedHost(
   app: App,
   getSettings: () => SimpleMindSettings,
-  openFile: (file: TFile) => void,
+  openMap: (file: TFile) => void,
+  openSettings: () => void,
 ): MapEmbedHost {
+  const fileAt = (path: string): TFile | null => {
+    const file = app.vault.getAbstractFileByPath(path);
+    return file instanceof TFile ? file : null;
+  };
+
   return {
     resolve(target, sourcePath) {
       return app.metadataCache.getFirstLinkpathDest(target, sourcePath)?.path ?? null;
     },
     async readText(path) {
-      const file = app.vault.getAbstractFileByPath(path);
-      if (!(file instanceof TFile)) return null;
+      const file = fileAt(path);
+      if (!file) return null;
       try {
         return await app.vault.read(file);
       } catch (error) {
@@ -28,10 +37,42 @@ export function createMapEmbedHost(
         return null;
       }
     },
-    getSettings,
-    openMap(path) {
-      const file = app.vault.getAbstractFileByPath(path);
-      if (file instanceof TFile) openFile(file);
+    async writeText(path, source) {
+      const file = fileAt(path);
+      if (!file) return;
+      try {
+        await app.vault.modify(file, source);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        new Notice(`Simple Mind: Could not save ${path}: ${reason}`);
+      }
     },
+    openMap(path) {
+      const file = fileAt(path);
+      if (file) openMap(file);
+    },
+    async openSource(path) {
+      const file = fileAt(path);
+      if (!file) return;
+      const leaf = app.workspace.getLeaf("tab");
+      await leaf.openFile(file);
+      await leaf.setViewState({
+        ...leaf.getViewState(),
+        type: "markdown",
+        state: { file: file.path, mode: "source" },
+      });
+    },
+    notify(message) {
+      new Notice(`Simple Mind: ${message}`);
+    },
+    openSettings,
+    getSettings,
+    inlineResources(path) {
+      return createInlineResourceHost(app, () => path);
+    },
+    exportHost(path) {
+      return createExportHost(app, () => fileAt(path));
+    },
+    isMac: Platform.isMacOS,
   };
 }

@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { EMBED_DEFAULT_HEIGHT, EMBED_MAX_HEIGHT, EMBED_MIN_HEIGHT } from "../../config/constants";
-import { embedHeight, embedTarget } from "./embedSource";
+import { embedHeight, embedNodeTarget, embedTarget } from "./embedSource";
 
 describe("embedTarget", () => {
   it("strips a heading subpath and surrounding whitespace", () => {
@@ -9,6 +10,30 @@ describe("embedTarget", () => {
 
   it("keeps an empty target empty", () => {
     expect(embedTarget("")).toBe("");
+  });
+});
+
+describe("embedNodeTarget", () => {
+  it("reads the src attribute of a native embed", () => {
+    const node = document.createElement("span");
+    node.setAttribute("src", "Welcome.mindmap#Intro");
+    expect(embedNodeTarget(node)).toBe("Welcome.mindmap");
+  });
+
+  it("falls back to data-src and visible text", () => {
+    const node = document.createElement("div");
+    node.setAttribute("data-src", "Tour.mindmap");
+    expect(embedNodeTarget(node)).toBe("Tour.mindmap");
+
+    const textNode = document.createElement("span");
+    textNode.textContent = "Missing.mindmap";
+    expect(embedNodeTarget(textNode)).toBe("Missing.mindmap");
+  });
+
+  it("ignores elements without a mind map target", () => {
+    const node = document.createElement("span");
+    node.setAttribute("src", "photo.png");
+    expect(embedNodeTarget(node)).toBe("");
   });
 });
 

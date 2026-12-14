@@ -2,35 +2,40 @@
 
 ## Core function
 
-Turns an Obsidian `![[file.mindmap]]` embed into a read-only preview of the map. Activating the
-preview (click, Enter, or Space) opens that exact file in the full mind map view.
+Turns an Obsidian `![[file.mindmap]]` embed into a fully editable mind map inside the note. Edits
+save back to the same file, and the caption button opens that file in a dedicated map tab.
 
 ## Why it exists
 
-Without this module Obsidian treats `.mindmap` as an unknown file type and a note can only link to
-a map, never show it. Readers have to leave the note to know what the map contains. The preview
-keeps the note readable while still giving a one-step path back to the editor.
+Without this module Obsidian shows an unknown file card for `.mindmap` embeds. Readers cannot see
+or edit the map without leaving the note. Mounting the real map component keeps the note useful as
+a workspace while still offering a one-click path to the full view.
 
 ## Files
 
-- `MapEmbed.ts` — a `MarkdownRenderChild` that owns the preview DOM, the `MapRenderer` instance,
-  activation handling, and refresh from the current file source.
+- `MapEmbed.ts` — a `MarkdownRenderChild` that owns the embed DOM, the `MapCanvas` instance, save
+  callbacks, theme/settings refresh, and the open-view button.
+- `embedSource.ts` — pure helpers for reading a target from Obsidian's embed DOM and parsing the
+  optional height override.
+- `embedSource.test.ts` — unit tests for those helpers.
 
 Supporting pieces live outside the module by repository convention:
 
 - `src/types/embed.ts` — host and option types.
-- `src/api/obsidian/embedHost.ts` — Obsidian link resolution, file reads, and map opening.
-- `src/styles/embed.css` — preview frame, caption, placeholder, and inert canvas rules.
+- `src/api/obsidian/embedHost.ts` — link resolution, file IO, tab opening, and the resource and
+  export hosts shared with the map view.
+- `src/styles/embed.css` — frame, caption button, placeholder, and a narrowed sidebar.
 
 ## Call flow
 
-1. `main.ts` registers a Markdown post processor and finds `.internal-embed` nodes targeting
-   `.mindmap` files.
-2. The post processor resolves the target, creates `MapEmbed`, and hands it to
-   `context.addChild()` so Obsidian manages its lifecycle.
-3. `MapEmbed.onload()` builds the shell, binds click and keyboard activation, and calls `refresh()`.
-4. `refresh()` reads the file, parses it with the same defaults as the map view, applies the
-   file's theme, and renders it through the shared `MapRenderer`.
-5. Activation calls the host's `openMap()`, which opens a new tab in `VIEW_TYPE_MAP`.
-6. File edits, settings changes, and light/dark switches call `refresh()` again. Removing the
-   rendered block unloads the child and destroys the renderer.
+1. `main.ts` registers a Markdown post processor that finds embed nodes targeting `.mindmap`.
+   It retries once on the next tick to catch Obsidian's asynchronous embed filling.
+2. The post processor resolves the target, creates `MapEmbed`, and hands it to `context.addChild()`
+   so Obsidian manages its lifecycle.
+3. `MapEmbed.onload()` builds the frame and calls `refresh()`, which mounts `MapCanvas` with the
+   host callbacks and loads the source text.
+4. Editing the map calls `onChange`, which writes the new source through `Vault.modify`.
+5. The caption button calls `openMap()`, opening a new tab in `VIEW_TYPE_MAP`.
+6. External file changes call `refresh()`; settings and light/dark changes call `refreshSettings()`
+   and `refreshTheme()`. A save from the embed itself is skipped because its source already matches
+   the canvas. Removing the rendered block unloads the child and destroys the canvas.

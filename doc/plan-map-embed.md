@@ -49,11 +49,11 @@ npm run build
 
 ## Manual checklist
 
-- `![[Simple Mind Tour.mindmap]]` renders a preview in a Markdown note.
-- `![[Simple Mind Tour.mindmap|320]]` renders a taller preview.
-- Clicking the preview opens the exact map in a new tab and keeps the note open.
-- Pressing Enter on a focused preview does the same.
-- Editing the map source refreshes every preview of that file.
-- Switching Obsidian between light and dark updates previews.
+- `![[Simple Mind Tour.mindmap]]` renders an editable map instead of Obsidian's file card.
+- `![[Simple Mind Tour.mindmap|320]]` renders a shorter map.
+- Adding and renaming a node inside the embed saves the `.mindmap` file.
+- The caption's Open mind map button opens the exact file in a new map tab.
+- An external source edit refreshes every embed of that file; a self edit does not reset it.
+- Switching Obsidian between light and dark updates embedded maps.
 - A missing target renders a placeholder instead of a broken embed.
 - Non-`.mindmap` embeds keep Obsidian's native behavior.
