@@ -11,23 +11,32 @@ const EMBED_PATTERN = new RegExp(
   "gi",
 );
 
+/** Tracks live embedded maps so external edits can refresh them. */
+export interface EmbedRegistry {
+  add(embed: MapEmbed): unknown;
+  delete(embed: MapEmbed): unknown;
+}
+
 /** Live map mounted in place of an embed link inside the editor. */
 class MapEmbedWidget extends WidgetType {
   private readonly path: string;
   private readonly height: number;
   private readonly host: MapEmbedHost;
+  private readonly registry: EmbedRegistry;
   private embed: MapEmbed | null = null;
 
   /**
    * @param path Vault path of the embedded map.
    * @param height Requested preview height in pixels.
    * @param host Services the embedded map needs.
+   * @param registry Collection that receives the mounted embed.
    */
-  constructor(path: string, height: number, host: MapEmbedHost) {
+  constructor(path: string, height: number, host: MapEmbedHost, registry: EmbedRegistry) {
     super();
     this.path = path;
     this.height = height;
     this.host = host;
+    this.registry = registry;
   }
 
   /** Reuses the mounted map when the link did not change. */
@@ -45,12 +54,15 @@ class MapEmbedWidget extends WidgetType {
     el.className = "simple-mind-embed-inline";
     el.style.setProperty("display", "block");
     el.style.setProperty("width", "100%");
-    this.embed = new MapEmbed(el, {
+    const embed = new MapEmbed(el, {
       path: this.path,
       height: this.height,
       host: this.host,
+      onUnload: () => this.registry.delete(embed),
     });
-    void this.embed.onload();
+    this.embed = embed;
+    this.registry.add(embed);
+    void embed.onload();
     return el;
   }
 
@@ -77,6 +89,7 @@ function buildDecorations(
   state: EditorState,
   sourcePath: string,
   host: MapEmbedHost,
+  registry: EmbedRegistry,
 ): DecorationSet {
   const ranges: { from: number; to: number; deco: Decoration }[] = [];
   const text = state.doc.toString();
@@ -94,7 +107,7 @@ function buildDecorations(
         from: start,
         to: end,
         deco: Decoration.replace({
-          widget: new MapEmbedWidget(path, embedHeight(match[2] ?? null), host),
+          widget: new MapEmbedWidget(path, embedHeight(match[2] ?? null), host, registry),
           // A link that owns its whole line becomes a block, the way Obsidian embeds it.
           block: line.from === start && line.to === end,
         }),
@@ -116,14 +129,16 @@ function buildDecorations(
  *
  * @param host Services the embedded maps need.
  * @param sourcePath Reads the note path that owns the editor.
+ * @param registry Collection that receives mounted embeds, so file edits refresh them.
  */
 export function createEmbedExtension(
   host: MapEmbedHost,
   sourcePath: () => string,
+  registry: EmbedRegistry,
 ): Extension {
   const build = (state: EditorState): DecorationSet => {
     try {
-      return buildDecorations(state, sourcePath(), host);
+      return buildDecorations(state, sourcePath(), host, registry);
     } catch (error) {
       console.error("Simple Mind: could not render embedded maps.", error);
       return Decoration.none;

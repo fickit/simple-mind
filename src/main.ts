@@ -91,6 +91,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
       createEmbedExtension(
         this.embedHost,
         () => this.app.workspace.getActiveFile()?.path ?? "",
+        this.embeds,
       ),
     );
     this.registerEmbedWatcher();
@@ -216,10 +217,29 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
   /** Refreshes embedded maps when their source or the app theme changes. */
   private registerEmbedRefresh(): void {
     this.registerEvent(this.app.workspace.on("css-change", () => this.refreshEmbedThemes()));
+
+    // The map view saves on every edit, so a burst of writes refreshes the embeds once.
+    const pending = new Map<string, number>();
+    const scheduleRefresh = (path: string): void => {
+      const running = pending.get(path);
+      if (running !== undefined) window.clearTimeout(running);
+      pending.set(
+        path,
+        window.setTimeout(() => {
+          pending.delete(path);
+          this.refreshEmbeds(path);
+        }, 120),
+      );
+    };
+    this.register(() => {
+      for (const timer of pending.values()) window.clearTimeout(timer);
+      pending.clear();
+    });
+
     this.registerEvent(
       this.app.vault.on("modify", (file) => {
         if (file instanceof TFile && file.extension === FILE_EXTENSION) {
-          this.refreshEmbeds(file.path);
+          scheduleRefresh(file.path);
         }
       }),
     );
