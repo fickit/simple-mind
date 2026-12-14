@@ -1,0 +1,80 @@
+/* Embedded maps are previews: the renderer is visible but never interactive. */
+.simple-mind-embed {
+  display: block;
+  margin: 1em 0;
+  border: 1px solid var(--smui-hairline);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--smui-paper);
+  cursor: pointer;
+  transition: border-color var(--smui-duration) var(--smui-ease);
+}
+
+.simple-mind-embed:hover {
+  border-color: var(--smui-accent);
+}
+
+.simple-mind-embed:focus-visible {
+  outline: 2px solid var(--smui-accent);
+  outline-offset: 2px;
+}
+
+.simple-mind-embed-preview {
+  position: relative;
+  height: var(--sm-embed-height, 260px);
+  overflow: hidden;
+  background: var(--sm-canvas-bg, var(--smui-paper));
+  pointer-events: none;
+}
+
+.simple-mind-embed-preview .simple-mind-canvas,
+.simple-mind-embed-preview .simple-mind-measure {
+  pointer-events: none;
+}
+
+.simple-mind-embed-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--smui-hairline);
+  color: var(--smui-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.simple-mind-embed-icon {
+  display: inline-flex;
+}
+
+.simple-mind-embed-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.simple-mind-embed-name {
+  color: var(--smui-ink);
+  font-weight: 600;
+}
+
+.simple-mind-embed-hint {
+  margin-left: auto;
+}
+
+.simple-mind-embed-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 16px;
+  color: var(--smui-danger-ink);
+  font-size: 13px;
+  text-align: center;
+}
+
+.simple-mind-embed-placeholder svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}

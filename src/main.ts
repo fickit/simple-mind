@@ -9,7 +9,10 @@ import {
   View,
   type WorkspaceLeaf,
 } from "obsidian";
+import { createMapEmbedHost } from "./api/obsidian/embedHost";
 import { loadPluginData, savePluginData } from "./api/obsidian/settings";
+import { MapEmbed } from "./components/embed/MapEmbed";
+import { embedHeight, embedTarget } from "./components/embed/embedSource";
 import { SettingsTab } from "./components/settings/SettingsTab";
 import { isSourceMode } from "./components/source/SourceModeGuard";
 import { switchToMap, switchToSource } from "./components/source/SourceSwitch";
@@ -26,6 +29,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
   settings: SimpleMindSettings = DEFAULT_SETTINGS;
 
   private viewStates: Record<string, MapViewState> = {};
+  private readonly embeds = new Set<MapEmbed>();
   private readonly openAsMapMenus = new WeakSet<Menu>();
   private statusBarEl: HTMLElement | null = null;
   private newMapRibbonEl: HTMLElement | null = null;
@@ -72,6 +76,8 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     this.addSettingTab(new SettingsTab(this.app, this));
     this.registerFileHandlers();
     this.registerFileExtension();
+    this.registerMapEmbeds();
+    this.registerEmbedRefresh();
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
         if (!this.viewStates[file.path]) return;
@@ -93,12 +99,100 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     void this.saveSettings();
   }
 
-  /** Reapplies settings to every open map view. */
+  /** Reapplies settings to every open map view and embedded preview. */
   refreshMapViews(): void {
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MAP)) {
       const view = leaf.view;
       if (view instanceof MindMapView) view.refreshSettings();
     }
+    this.refreshEmbeds();
+  }
+
+  /** Registers the Markdown post processor that renders embedded maps. */
+  private registerMapEmbeds(): void {
+    const host = createMapEmbedHost(
+      this.app,
+      () => this.settings,
+      (file) => {
+        this.openMapFile(file);
+      },
+    );
+    this.registerMarkdownPostProcessor((element, context) => {
+      const selector = ".internal-embed[src], .file-embed[src], .file-embed[data-src]";
+      const nodes = Array.from(element.querySelectorAll<HTMLElement>(selector));
+      for (const node of nodes) {
+        const raw = node.getAttribute("src") ?? node.dataset.src ?? node.getAttribute("alt") ?? "";
+        const target = embedTarget(raw);
+        if (!target.toLowerCase().endsWith(`.${FILE_EXTENSION}`)) continue;
+
+        const path = host.resolve(target, context.sourcePath);
+        if (!path) continue;
+        node.removeClass("internal-embed", "file-embed");
+        const embed = new MapEmbed(node, {
+          path,
+          height: embedHeight(node.getAttribute("alt")),
+          host,
+          onUnload: () => this.embeds.delete(embed),
+        });
+        this.embeds.add(embed);
+        context.addChild(embed);
+      }
+    });
+  }
+
+  /** Refreshes embedded previews when their source or the app theme changes. */
+  private registerEmbedRefresh(): void {
+    this.registerEvent(this.app.workspace.on("css-change", () => this.refreshEmbeds()));
+    this.registerEvent(
+      this.app.vault.on("modify", (file) => {
+        if (file instanceof TFile && file.extension === FILE_EXTENSION) {
+          this.refreshEmbeds(file.path);
+        }
+      }),
+    );
+    this.registerEvent(
+      this.app.vault.on("rename", (file, oldPath) => {
+        if (file instanceof TFile && file.extension === FILE_EXTENSION) {
+          this.refreshEmbeds(oldPath);
+        }
+      }),
+    );
+
+    const body = document.body;
+    let lastDark = body.classList.contains("theme-dark");
+    let frame: number | null = null;
+    const observer = new MutationObserver(() => {
+      const dark = body.classList.contains("theme-dark");
+      if (dark === lastDark) return;
+      lastDark = dark;
+      if (frame !== null) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = null;
+        this.refreshEmbeds();
+      });
+    });
+    observer.observe(body, { attributes: true, attributeFilter: ["class"] });
+    this.register(() => {
+      observer.disconnect();
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    });
+  }
+
+  /** Redraws embedded previews, optionally limited to one source file. */
+  refreshEmbeds(path?: string): void {
+    for (const embed of [...this.embeds]) {
+      if (!embed.containerEl.isConnected) {
+        this.embeds.delete(embed);
+        continue;
+      }
+      if (!path || embed.path === path) void embed.refresh();
+    }
+  }
+
+  /** Opens a mind map file in the map view in a new tab. */
+  openMapFile(file: TFile): void {
+    const leaf = this.app.workspace.getLeaf("tab");
+    void switchToMap(leaf, file).then(() => this.updateStatusBar());
   }
 
   /** Opens the Simple Mind settings tab. */
