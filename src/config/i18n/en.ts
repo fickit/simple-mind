@@ -24,6 +24,7 @@ export const en = {
   "embed.openLabel": "Open mind map: {name}",
   "embed.missing": "Mind map not found: {name}",
   "embed.parseError": "Cannot preview this mind map: line {line}",
+  "embed.failed": "Could not display this mind map: {reason}",
   "suggest.notes": "Matching notes",
   "suggest.images": "Matching images",
   "node.expand": "Expand node",

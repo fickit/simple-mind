@@ -36,6 +36,7 @@ export class MapEmbed extends MarkdownRenderChild {
 
   /** Releases the map component when the rendered block is removed. */
   onunload(): void {
+    if (this.destroyed) return;
     this.destroyed = true;
     this.refreshToken += 1;
     this.disposeCanvas();
@@ -58,17 +59,27 @@ export class MapEmbed extends MarkdownRenderChild {
       return;
     }
 
-    this.canvas = new MapCanvas(this.surfaceEl, {
-      onSource: () => this.host.openSource(this.path),
-      onChange: (next) => void this.host.writeText(this.path, next),
-      onNotice: (message) => this.host.notify(message),
-      onOpenSettings: () => this.host.openSettings(),
-      settings: this.host.getSettings(),
-      inlineResources: this.host.inlineResources(this.path),
-      exportHost: this.host.exportHost(this.path),
-      isMac: this.host.isMac,
-    });
-    this.canvas.setSource(source);
+    try {
+      this.canvas = new MapCanvas(this.surfaceEl, {
+        onSource: () => this.host.openSource(this.path),
+        onChange: (next) => void this.host.writeText(this.path, next),
+        onNotice: (message) => this.host.notify(message),
+        onOpenSettings: () => this.host.openSettings(),
+        settings: this.host.getSettings(),
+        inlineResources: this.host.inlineResources(this.path),
+        exportHost: this.host.exportHost(this.path),
+        isMac: this.host.isMac,
+      });
+      this.canvas.setSource(source);
+      window.requestAnimationFrame(() => {
+        if (!this.destroyed) this.canvas?.fit();
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.disposeCanvas();
+      this.surfaceEl.replaceChildren();
+      this.showPlaceholder(t("embed.failed", { reason }));
+    }
   }
 
   /** Reapplies theme tokens after a light/dark change. */

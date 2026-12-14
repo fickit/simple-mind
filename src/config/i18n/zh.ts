@@ -26,6 +26,7 @@ export const zh: Record<MessageKey, string> = {
   "embed.openLabel": "打开思维导图：{name}",
   "embed.missing": "未找到思维导图：{name}",
   "embed.parseError": "无法预览该思维导图：第 {line} 行",
+  "embed.failed": "无法显示该思维导图：{reason}",
   "suggest.notes": "匹配的笔记",
   "suggest.images": "匹配的图片",
   "node.expand": "展开节点",

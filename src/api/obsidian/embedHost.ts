@@ -9,13 +9,13 @@ import { createInlineResourceHost } from "./inlineResources";
  *
  * @param app Obsidian app instance.
  * @param getSettings Reads the current plugin settings.
- * @param openMap Opens a resolved mind map file in its map view.
+ * @param openMapView Opens a resolved mind map file in its map view.
  * @param openSettings Opens the plugin settings tab.
  */
 export function createMapEmbedHost(
   app: App,
   getSettings: () => SimpleMindSettings,
-  openMap: (file: TFile) => void,
+  openMapView: (file: TFile) => void,
   openSettings: () => void,
 ): MapEmbedHost {
   const fileAt = (path: string): TFile | null => {
@@ -49,7 +49,7 @@ export function createMapEmbedHost(
     },
     openMap(path) {
       const file = fileAt(path);
-      if (file) openMap(file);
+      if (file) openMapView(file);
     },
     async openSource(path) {
       const file = fileAt(path);

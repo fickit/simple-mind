@@ -49,7 +49,8 @@ npm run build
 
 ## Manual checklist
 
-- `![[Simple Mind Tour.mindmap]]` renders an editable map instead of Obsidian's file card.
+- `![[Simple Mind Tour.mindmap]]` renders an editable map in both reading mode and Live Preview,
+  instead of Obsidian's file card.
 - `![[Simple Mind Tour.mindmap|320]]` renders a shorter map.
 - Adding and renaming a node inside the embed saves the `.mindmap` file.
 - The caption's Open mind map button opens the exact file in a new map tab.
