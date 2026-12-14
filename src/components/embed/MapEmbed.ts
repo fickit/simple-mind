@@ -114,6 +114,9 @@ export class MapEmbed extends MarkdownRenderChild {
       "border-radius": "8px",
       overflow: "hidden",
       background: "var(--smui-paper,#faf6f1)",
+      "box-sizing": "border-box",
+      // Also pinned on the frame, so a collapsed surface cannot hide the whole embed.
+      "min-height": `${this.height}px`,
     });
 
     this.surfaceEl = host.createDiv({ cls: "simple-mind-embed-surface" });
