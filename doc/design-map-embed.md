@@ -54,23 +54,33 @@ back to the default.
 
 ```
 ![[x.mindmap]] in a note
-  └─ Obsidian renders an embed node (internal-embed / file-embed / data-embed)
-       └─ plugin Markdown post processor, with a delayed second pass
-            └─ MapEmbed (MarkdownRenderChild)
-                 ├─ host.resolve → vault path
-                 ├─ host.readText → source text
-                 ├─ MapCanvas(source, host callbacks) → editable map UI
-                 ├─ onChange → host.writeText → Vault.modify
-                 └─ caption button → host.openMap → switchToMap in a new tab
+  ├─ Reading view
+  │    └─ Markdown post processor + rAF watcher over .markdown-preview-view
+  │         └─ MapEmbed (MarkdownRenderChild)
+  │              ├─ host.resolve → vault path
+  │              ├─ host.readText → source text
+  │              ├─ MapCanvas(compact) → editable map UI
+  │              ├─ onChange → host.writeText → Vault.modify
+  │              └─ toolbar open action → host.openMap → switchToMap in a new tab
+  └─ Live Preview
+       └─ CodeMirror state field (Prec.highest) → MapEmbedWidget → MapEmbed
 ```
 
 ### 4.1 Detecting embeds
 
-`embedNodeTarget` reads `src`, `data-src`, `data-path`, `data-href`, `alt`, `title`, and finally the
-node's text, so different Obsidian embed shapes are handled. Reading mode mounts through a Markdown
-post processor with a delayed second pass; Live Preview is handled by a frame-batched DOM observer
-over `.cm-editor`. Each matched node is replaced with a fresh wrapper, so a late fill cannot
-overwrite the map and a second scan will not mount it twice.
+Reading view: `embedNodeTarget` locates the first `.mindmap` target inside `src`, `data-src`,
+`data-path`, `data-href`, `href`, `alt`, `title`, or the node's text, so both Obsidian's file card and
+its view-backed embed are matched. A post processor mounts immediately and a frame-batched watcher
+re-scans `.markdown-preview-view` for nodes Obsidian fills later.
+
+Live Preview is rendered through the editor instead of the DOM: a `StateField` provides the
+decorations and `MapEmbedWidget` mounts the same `MapEmbed`. Two rules make that work — block
+decorations are only accepted from state (never from a view plugin), and `Prec.highest` beats
+Obsidian's own embed widget for the same range. The replacement is skipped while the selection
+touches the link, so the raw `![[…]]` text stays editable.
+
+CodeMirror's content DOM is never mutated: it syncs DOM changes back into the note, which would
+rewrite `![[x]]` as its rendered text.
 
 ### 4.2 Host adapter
 
@@ -80,11 +90,21 @@ map and source tabs, and builds the same inline-resource and export hosts the ma
 
 ### 4.3 Map component
 
-`MapEmbed` mounts `MapCanvas`, the same component used by `MindMapView`, inside a fixed-height
-surface. Caption holds only the file name and the open button; clicking nodes or canvas edits the
-map. `onChange` writes the new source back to the file. `refresh()` skips rebuilding when the file
-content already equals `MapCanvas.getSource()`, so a save caused by the embed itself does not
-destroy the editor.
+`MapEmbed` mounts `MapCanvas` in `compact` mode: only the fit control and an open action in the
+top-right corner, no sidebar, no caption bar, and the file name floating in the bottom-left corner
+with a transparent background. `onChange` writes the new source back to the file.
+
+`refresh()` reuses the mounted canvas — `getViewState()` → `setSource()` → `setViewState()` — so an
+external edit updates in place without rebuilding the UI or resetting pan and zoom. A save caused by
+the embed itself is skipped because the source already matches.
+
+Two lifecycle hazards are handled explicitly:
+
+- Obsidian can unload the render child while leaving the shell element in the document. Shells carry
+  `data-sm-path` / `data-sm-height`, and the watcher remounts any shell that has no mounted map.
+- A background tab can be rendered while hidden, so the canvas is measured at zero size. A
+  `ResizeObserver` plus `active-leaf-change` / `layout-change` re-checks each embed, remounting when
+  the map is gone and re-fitting when the content sits outside the viewport.
 
 ### 4.4 Opening the full view
 

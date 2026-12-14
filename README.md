@@ -65,10 +65,19 @@ Markdown outline underneath. No account, no lock-in.
   in a full-map lightbox.
 - Note links open in a new tab, keep the map open, and show Obsidian's page preview on hover.
 - Typing `[[` or `![[` while editing opens a fuzzy file search that inserts the link for you.
-- Embed a whole map in any note with `![[Name.mindmap]]` and edit it right there; changes save back
-  to the `.mindmap` file. The open button in the map's toolbar opens it in a new tab.
-  `![[Name.mindmap|320]]`
-  sets the embed height.
+
+### Embeds that stay editable
+
+![Writing ![[Name.mindmap]] in a note, then editing and fitting the embedded map](doc/images/embed.webp)
+
+- Write `![[Name.mindmap]]` in any note and the map renders right there, fully editable: add, rename,
+  drag, collapse, restyle — every change is saved back to the `.mindmap` file.
+- The embed keeps only what it needs: a fit control and an open button in the top-right corner, and
+  the file name tucked into the bottom-left with no bar behind it.
+- Add `|320` to set the embed height; the default is 360 px.
+- Works in both Reading view and Live Preview. Put the cursor on the link line to edit the raw
+  `![[…]]` text; move it away and the map comes back.
+- Editing the `.mindmap` in its own tab updates every open embed in place, keeping its pan and zoom.
 
 ### Styling without a design degree
 
@@ -147,7 +156,7 @@ check their licenses before redistributing the files; the plugin does not ship t
    back to the map when you are done.
 9. **Embed a map.** Write `![[Welcome.mindmap]]` in any Markdown note to edit the map in place;
    add `|320` to set its height. Use the open button in the map's top-right toolbar to open that exact
-   file in a new tab.
+   file in a new tab. Embeds work in Reading view and Live Preview alike.
 
 ## Installation
 
