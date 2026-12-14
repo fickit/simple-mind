@@ -51,16 +51,17 @@ export function createMapEmbedHost(
       const file = fileAt(path);
       if (file) openMapView(file);
     },
-    async openSource(path) {
+    openSource(path) {
       const file = fileAt(path);
       if (!file) return;
       const leaf = app.workspace.getLeaf("tab");
-      await leaf.openFile(file);
-      await leaf.setViewState({
-        ...leaf.getViewState(),
-        type: "markdown",
-        state: { file: file.path, mode: "source" },
-      });
+      void leaf.openFile(file).then(() =>
+        leaf.setViewState({
+          ...leaf.getViewState(),
+          type: "markdown",
+          state: { file: file.path, mode: "source" },
+        }),
+      );
     },
     notify(message) {
       new Notice(`Simple Mind: ${message}`);

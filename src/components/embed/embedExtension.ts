@@ -48,10 +48,7 @@ class MapEmbedWidget extends WidgetType {
 
   /** Builds the container and mounts the map into it. */
   toDOM(): HTMLElement {
-    const el = document.createElement("div");
-    el.className = "simple-mind-embed-inline";
-    el.style.setProperty("display", "block");
-    el.style.setProperty("width", "100%");
+    const el = createDiv({ cls: "simple-mind-embed-inline" });
     const embed = new MapEmbed(el, {
       path: this.path,
       height: this.height,

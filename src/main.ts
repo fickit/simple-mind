@@ -166,7 +166,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     const path = this.embedHost.resolve(target, sourcePath);
     if (!path) return;
 
-    const wrapper = node.ownerDocument.createElement("div");
+    const wrapper = node.ownerDocument.createDiv();
     node.replaceWith(wrapper);
     const embed = new MapEmbed(wrapper, {
       path,

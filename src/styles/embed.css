@@ -8,6 +8,12 @@
   background: var(--smui-paper);
 }
 
+/* Widget root used by Live Preview; the size lives here instead of inline styles. */
+.simple-mind-embed-inline {
+  display: block;
+  width: 100%;
+}
+
 .simple-mind-embed-surface {
   position: relative;
   height: var(--sm-embed-height, 360px);

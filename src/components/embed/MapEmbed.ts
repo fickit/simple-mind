@@ -30,10 +30,10 @@ export class MapEmbed extends MarkdownRenderChild {
   }
 
   /** Builds the frame, mounts the map, and wires the open-view button. */
-  async onload(): Promise<void> {
+  onload(): void {
     this.buildShell();
     this.observeSurface();
-    await this.refresh();
+    void this.refresh();
   }
 
   /** Releases the map component when the rendered block is removed. */
