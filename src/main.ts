@@ -13,6 +13,7 @@ import {
 import { createMapEmbedHost } from "./api/obsidian/embedHost";
 import { loadPluginData, savePluginData } from "./api/obsidian/settings";
 import { MapEmbed } from "./components/embed/MapEmbed";
+import { createEmbedExtension } from "./components/embed/embedExtension";
 import { embedHeight, embedNodeTarget } from "./components/embed/embedSource";
 import { SettingsTab } from "./components/settings/SettingsTab";
 import { isSourceMode } from "./components/source/SourceModeGuard";
@@ -86,6 +87,12 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
       () => this.openSettingsTab(),
     );
     this.registerMapEmbeds();
+    this.registerEditorExtension(
+      createEmbedExtension(
+        this.embedHost,
+        () => this.app.workspace.getActiveFile()?.path ?? "",
+      ),
+    );
     this.registerEmbedWatcher();
     this.registerEmbedRefresh();
     this.registerEvent(
@@ -150,6 +157,8 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
   ): void {
     if (node.classList.contains("simple-mind-embed") || !node.isConnected) return;
     if (node.closest(".simple-mind-embed")) return;
+    // Never rewrite editor DOM: CodeMirror would sync the replacement back into the note.
+    if (node.closest(".cm-editor")) return;
     const target = embedNodeTarget(node);
     if (!target) return;
 
@@ -169,17 +178,20 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     else void embed.onload();
   }
 
-  /** Watches rendered note content so native map embeds are replaced in both modes. */
+  /**
+   * Replaces native map embeds in Reading view.
+   *
+   * Reading view only: CodeMirror treats DOM changes inside its content as text edits, so Live
+   * Preview embeds are rendered through the editor extension instead of by rewriting its DOM.
+   */
   private registerEmbedWatcher(): void {
     let frame: number | null = null;
     const scan = (): void => {
       frame = null;
       this.forEachEmbed(null, () => {});
       const sourcePath = this.app.workspace.getActiveFile()?.path ?? "";
-      const selector = ".internal-embed, .file-embed, [data-embed]";
-      const roots = document.querySelectorAll<HTMLElement>(
-        ".markdown-preview-view, .markdown-source-view",
-      );
+      const selector = ".internal-embed, .file-embed";
+      const roots = document.querySelectorAll<HTMLElement>(".markdown-preview-view");
       for (const root of Array.from(roots)) {
         for (const node of Array.from(root.querySelectorAll<HTMLElement>(selector))) {
           this.mountEmbed(node, sourcePath);
