@@ -1,6 +1,7 @@
 import {
   type EventRef,
   MarkdownView,
+  type MarkdownPostProcessorContext,
   type Menu,
   Notice,
   Plugin,
@@ -12,7 +13,7 @@ import {
 import { createMapEmbedHost } from "./api/obsidian/embedHost";
 import { loadPluginData, savePluginData } from "./api/obsidian/settings";
 import { MapEmbed } from "./components/embed/MapEmbed";
-import { embedHeight, embedTarget } from "./components/embed/embedSource";
+import { embedHeight, embedNodeTarget } from "./components/embed/embedSource";
 import { SettingsTab } from "./components/settings/SettingsTab";
 import { isSourceMode } from "./components/source/SourceModeGuard";
 import { switchToMap, switchToSource } from "./components/source/SourceSwitch";
@@ -99,16 +100,16 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     void this.saveSettings();
   }
 
-  /** Reapplies settings to every open map view and embedded preview. */
+  /** Reapplies settings to every open map view and embedded map. */
   refreshMapViews(): void {
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MAP)) {
       const view = leaf.view;
       if (view instanceof MindMapView) view.refreshSettings();
     }
-    this.refreshEmbeds();
+    this.forEachEmbed(null, (embed) => embed.refreshSettings());
   }
 
-  /** Registers the Markdown post processor that renders embedded maps. */
+  /** Registers the Markdown post processor that replaces map embeds with live maps. */
   private registerMapEmbeds(): void {
     const host = createMapEmbedHost(
       this.app,
@@ -116,33 +117,46 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
       (file) => {
         this.openMapFile(file);
       },
+      () => this.openSettingsTab(),
     );
-    this.registerMarkdownPostProcessor((element, context) => {
-      const selector = ".internal-embed[src], .file-embed[src], .file-embed[data-src]";
+
+    const mount = (element: HTMLElement, context: MarkdownPostProcessorContext): void => {
+      const selector = ".internal-embed, .file-embed, [data-embed]";
       const nodes = Array.from(element.querySelectorAll<HTMLElement>(selector));
       for (const node of nodes) {
-        const raw = node.getAttribute("src") ?? node.dataset.src ?? node.getAttribute("alt") ?? "";
-        const target = embedTarget(raw);
-        if (!target.toLowerCase().endsWith(`.${FILE_EXTENSION}`)) continue;
+        if (node.classList.contains("simple-mind-embed")) continue;
+        const target = embedNodeTarget(node);
+        if (!target) continue;
 
         const path = host.resolve(target, context.sourcePath);
         if (!path) continue;
-        node.removeClass("internal-embed", "file-embed");
-        const embed = new MapEmbed(node, {
+
+        const height = embedHeight(node.getAttribute("alt"));
+        const wrapper = node.ownerDocument.createElement("div");
+        node.replaceWith(wrapper);
+        const embed = new MapEmbed(wrapper, {
           path,
-          height: embedHeight(node.getAttribute("alt")),
+          height,
           host,
           onUnload: () => this.embeds.delete(embed),
         });
         this.embeds.add(embed);
         context.addChild(embed);
       }
+    };
+
+    this.registerMarkdownPostProcessor((element, context) => {
+      mount(element, context);
+      // Obsidian may fill file embeds after the post processor runs.
+      window.setTimeout(() => {
+        if (element.isConnected) mount(element, context);
+      }, 0);
     });
   }
 
-  /** Refreshes embedded previews when their source or the app theme changes. */
+  /** Refreshes embedded maps when their source or the app theme changes. */
   private registerEmbedRefresh(): void {
-    this.registerEvent(this.app.workspace.on("css-change", () => this.refreshEmbeds()));
+    this.registerEvent(this.app.workspace.on("css-change", () => this.refreshEmbedThemes()));
     this.registerEvent(
       this.app.vault.on("modify", (file) => {
         if (file instanceof TFile && file.extension === FILE_EXTENSION) {
@@ -168,7 +182,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
       if (frame !== null) return;
       frame = window.requestAnimationFrame(() => {
         frame = null;
-        this.refreshEmbeds();
+        this.refreshEmbedThemes();
       });
     });
     observer.observe(body, { attributes: true, attributeFilter: ["class"] });
@@ -178,15 +192,25 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     });
   }
 
-  /** Redraws embedded previews, optionally limited to one source file. */
-  refreshEmbeds(path?: string): void {
+  /** Runs an action over live embeds, optionally limited to one source file. */
+  private forEachEmbed(path: string | null, action: (embed: MapEmbed) => void): void {
     for (const embed of [...this.embeds]) {
       if (!embed.containerEl.isConnected) {
         this.embeds.delete(embed);
         continue;
       }
-      if (!path || embed.path === path) void embed.refresh();
+      if (!path || embed.path === path) action(embed);
     }
+  }
+
+  /** Reloads embedded maps from disk, optionally limited to one source file. */
+  refreshEmbeds(path?: string): void {
+    this.forEachEmbed(path ?? null, (embed) => void embed.refresh());
+  }
+
+  /** Reapplies light or dark tokens to embedded maps. */
+  private refreshEmbedThemes(): void {
+    this.forEachEmbed(null, (embed) => embed.refreshTheme());
   }
 
   /** Opens a mind map file in the map view in a new tab. */

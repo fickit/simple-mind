@@ -1,136 +1,126 @@
 # Simple Mind — Map Embed Design
 
 - Status: Approved for implementation
-- Version: 0.1
+- Version: 0.2
 - Date: 2026-12-14
 - Related: `doc/plan-map-embed.md`, `doc/design-simple-mind.md`
 
 ## 1. Goal
 
-Let a Markdown note show a mind map inline, and let the reader jump from that preview into the
-full interactive map view of the same file:
+Let a Markdown note contain a working mind map, not a link card:
 
-- Write `![[Welcome.mindmap]]` in any note to render a read-only preview of that map.
-- Click the preview, or focus it and press Enter/Space, to open the map in a new tab.
-- `![[Welcome.mindmap|320]]` sets the preview height in pixels; the default is 260 px.
+- Write `![[Welcome.mindmap]]` in any note to mount the full editable map inside the note.
+- Nodes, connectors, toolbar, style panel, export, and keyboard shortcuts work in place.
+- Edits are saved back to the same `.mindmap` file.
+- The caption's **Open mind map** button opens that file in a dedicated map tab.
+- `![[Welcome.mindmap|320]]` sets the embed height in pixels; the default is 360 px.
 
-The `.mindmap` file stays the single source of truth. The embed does not duplicate map content and
-does not offer editing; all editing happens in the map view.
+The `.mindmap` file stays the single source of truth; the embed is another view of it.
 
 ## 2. Scope
 
 ### In scope
 
-- Markdown post-processing of Obsidian `internal-embed` nodes whose target is a `.mindmap` file.
-- Link resolution against the note that contains the embed, including targets with a heading
-  subpath (the subpath is ignored, since maps have no heading anchors).
-- A read-only preview that uses the map's own frontmatter theme, layout, connector style, and
-  per-node styles.
-- Missing-file, unreadable-file, and parse-error placeholders.
-- Live refresh when the embedded file changes, when plugin settings change, or when Obsidian
-  switches between light and dark mode.
-- English and Chinese copy for the caption, placeholder, and accessible label.
+- Markdown post-processing of Obsidian embed nodes targeting `.mindmap` files, including the
+  native file-card DOM and delayed embed filling.
+- Link resolution against the containing note, ignoring heading subpaths.
+- A complete `MapCanvas` instance in the note: editing, dragging, collapse, style panel, export,
+  inline links and images, and light/dark themes.
+- Writing edits back through `Vault.modify`, without rebuilding the embed on its own save.
+- Missing-file and unreadable-file placeholders; source errors stay in the map's own banner.
+- Refresh on external file changes, settings changes, and theme changes.
+- English and Chinese copy for the caption button and placeholders.
 
 ### Out of scope
 
-- Embedding a map into another `.mindmap` node. Existing `![[file.mindmap]]` text inside a node
-  label keeps its current rendering as text.
-- Inline editing, node selection, pan/zoom, export, or style controls inside the embed.
-- Fenced code-block embeds with inline outline text; there is no file to open in that case.
+- Embedding a map inside another map node label.
+- Fenced code-block embeds with inline outline text; there is no file to open or save.
 - PDF, audio, video, and note transclusion. Those keep Obsidian's native behavior.
-- Persisting the preview's scroll or zoom state.
+- Persisting per-embed pan and zoom.
 
 ## 3. Syntax
 
 | Source | Result |
 | --- | --- |
-| `![[Welcome.mindmap]]` | Read-only preview, 260 px tall. |
-| `![[Welcome.mindmap\|320]]` | Read-only preview, 320 px tall. |
+| `![[Welcome.mindmap]]` | Editable map, 360 px tall. |
+| `![[Welcome.mindmap\|320]]` | Editable map, 320 px tall. |
 | `![[folder/Welcome.mindmap]]` | Same, resolved by vault path. |
 | `![[Welcome]]` | Untouched; Obsidian decides what the target is. |
 
-Preview height is clamped to 160–720 px by constants in `src/config/constants.ts`. Values that are
-not numbers fall back to the default height.
+Height is clamped to 240–720 px by constants in `src/config/constants.ts`. Non-numeric values fall
+back to the default.
 
 ## 4. Architecture
 
 ```
 ![[x.mindmap]] in a note
-  └─ Obsidian renders <span class="internal-embed" src="x.mindmap">
-       └─ plugin Markdown post processor
+  └─ Obsidian renders an embed node (internal-embed / file-embed / data-embed)
+       └─ plugin Markdown post processor, with a delayed second pass
             └─ MapEmbed (MarkdownRenderChild)
-                 ├─ host.resolve(src, sourcePath) → vault path
-                 ├─ host.readText(path) → source text
-                 ├─ parseSource + theme resolution → MapRenderer
-                 └─ click / Enter → host.openMap(path) → switchToMap in a new tab
+                 ├─ host.resolve → vault path
+                 ├─ host.readText → source text
+                 ├─ MapCanvas(source, host callbacks) → editable map UI
+                 ├─ onChange → host.writeText → Vault.modify
+                 └─ caption button → host.openMap → switchToMap in a new tab
 ```
 
-### 4.1 Link resolution
+### 4.1 Detecting embeds
 
-`src/api/obsidian/embedHost.ts` is the only Obsidian-aware seam. It resolves a link target with
-`metadataCache.getFirstLinkpathDest(target, sourcePath)`, so a bare file name finds the right file
-in the vault and an explicit path still works. Targets without the `.mindmap` extension are ignored
-by the post processor before resolution.
+`embedNodeTarget` reads `src`, `data-src`, `data-path`, `data-href`, `alt`, `title`, and finally the
+node's text, so different Obsidian embed shapes are handled. The post processor mounts immediately
+and retries once on the next tick because Obsidian can fill file embeds asynchronously. Each matched
+node is replaced with a fresh wrapper, so a late fill cannot overwrite the map and a second scan
+will not mount it twice.
 
-### 4.2 Preview rendering
+### 4.2 Host adapter
 
-`MapEmbed` owns a `MapRenderer` mounted in a fixed-height element. It applies the map's own theme
-with `applyTheme`, `applyMetaOverrides`, `resolveTheme`, `metaFromSettings`, and the current
-light/dark state, then renders the parsed document with `fit: true`. Because it reuses the live
-renderer, the preview shows the same nodes, connectors, styles, and text as the map view.
+`src/api/obsidian/embedHost.ts` is the only Obsidian-aware seam. It resolves links through
+`metadataCache.getFirstLinkpathDest`, reads and writes through `Vault.read` / `Vault.modify`, opens
+map and source tabs, and builds the same inline-resource and export hosts the map view uses.
 
-The preview is inert: CSS sets `pointer-events: none` on the renderer canvas, and the host element
-is a keyboard-focusable button. A caption under the canvas shows the file name and an "open map"
-hint. Interactions on the preview never reach node links, images, or controls.
+### 4.3 Map component
 
-### 4.3 Lifecycle and refresh
+`MapEmbed` mounts `MapCanvas`, the same component used by `MindMapView`, inside a fixed-height
+surface. Caption holds only the file name and the open button; clicking nodes or canvas edits the
+map. `onChange` writes the new source back to the file. `refresh()` skips rebuilding when the file
+content already equals `MapCanvas.getSource()`, so a save caused by the embed itself does not
+destroy the editor.
 
-`ctx.addChild()` binds each preview's lifecycle to the rendered Markdown block, so removing or
-re-rendering the note calls `MapEmbed.onunload()` and destroys the renderer. The plugin keeps a set
-of live previews and refreshes them when:
+### 4.4 Opening the full view
 
-- the embedded `.mindmap` file is modified or renamed;
-- plugin settings change (defaults and custom themes);
-- Obsidian emits `css-change`, or the body's `theme-dark` class changes.
-
-Rename is handled by refreshing previews whose path no longer resolves; the placeholder stays
-visible until the link is corrected.
-
-### 4.4 Opening the map
-
-`SimpleMindPlugin.openMapFile(file)` creates a new tab and calls `switchToMap`, the same view
-switch used by the file menu. Opening from an embed therefore always lands in the map view, even
-if the file was last seen in source mode.
+`SimpleMindPlugin.openMapFile(file)` creates a new tab and calls `switchToMap`, the same view switch
+used by the file menu. This always lands in the map view, even if the file was last seen in source
+mode. The map's own **source** toolbar button opens the Markdown source in a new tab.
 
 ## 5. Interaction and accessibility
 
-- Click anywhere on the preview or its caption opens the map in a new tab; the note stays open.
-- The host element has `role="button"`, `tabindex="0"`, and an `aria-label` naming the map.
-- Enter and Space activate it. Space is prevented from scrolling the note.
-- A missing or invalid file renders an explicit placeholder instead of a blank box; the caption
-  stays visible so the reader knows which map was requested.
+- Editing inside the embed behaves exactly like the map view.
+- The caption button has `aria-label`, is keyboard reachable, and activates with Enter or Space
+  through native button behavior.
+- A missing file renders an explicit placeholder; the caption button stays visible.
 
 ## 6. Errors and edge cases
 
 - A target that resolves to a non-`.mindmap` file is left to Obsidian.
 - A missing file, a directory, or a failed read renders "Mind map not found: {name}".
-- Source errors render "Cannot preview this mind map: line {line}". Editing is never offered.
+- Source errors are shown by `MapCanvas` in its own banner; editing is disabled by the canvas.
 - A subpath such as `![[Welcome.mindmap#Section]]` is stripped before resolution.
-- An unresolved image or note link inside a node keeps the renderer's existing placeholder
-  behavior; it never bubbles a click into the note.
-- Multiple embeds of the same map each own an independent renderer and are refreshed together.
+- An unresolved image or note link keeps the renderer's existing placeholder behavior.
+- Multiple embeds of the same map each own a canvas. An external edit refreshes all of them;
+  a self-originated save refreshes none.
+- Removing or re-rendering the note calls `onunload()` through `context.addChild()` and destroys
+  each canvas.
 
 ## 7. i18n
 
-New keys `embed.open`, `embed.openLabel`, `embed.missing`, and `embed.parseError` are added to both
-dictionaries. All user-visible strings go through `t()`.
+New keys `embed.open`, `embed.openLabel`, `embed.missing`, and `embed.parseError` are provided in
+English and Chinese. User-visible strings go through `t()`.
 
 ## 8. Testing and verification
 
-- Pure helpers (target extraction, height parsing) are unit-tested where practical; the
-  Obsidian adapter stays thin.
+- Pure helpers for target extraction and height parsing are unit-tested.
 - Verification: `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`.
-- Manual pass in `test-vault`: add a demo note, check light/dark, click to open the map, edit the
-  map source and confirm the preview refreshes, then check a missing target.
-- The build script copies `main.js`, `manifest.json`, and `styles.css` into the test vault
-  automatically; the vault itself stays untracked.
+- Manual pass in `test-vault`: edit a node in the embed, confirm the file changes, click the
+  caption button to open the map tab, switch theme, reload the note, and check a missing target.
+- The build script copies `main.js`, `manifest.json`, and `styles.css` into the test vault; the
+  vault itself stays untracked.

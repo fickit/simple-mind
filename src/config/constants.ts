@@ -97,10 +97,10 @@ export const EXPORT_MAX_DIMENSION = 8192;
 export const INLINE_SUGGESTION_LIMIT = 8;
 
 /** Default height of a mind map embedded in a Markdown note. */
-export const EMBED_DEFAULT_HEIGHT = 260;
+export const EMBED_DEFAULT_HEIGHT = 360;
 
 /** Smallest allowed height of an embedded mind map. */
-export const EMBED_MIN_HEIGHT = 160;
+export const EMBED_MIN_HEIGHT = 240;
 
 /** Largest allowed height of an embedded mind map. */
 export const EMBED_MAX_HEIGHT = 720;

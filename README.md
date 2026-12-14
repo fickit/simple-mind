@@ -65,8 +65,9 @@ Markdown outline underneath. No account, no lock-in.
   in a full-map lightbox.
 - Note links open in a new tab, keep the map open, and show Obsidian's page preview on hover.
 - Typing `[[` or `![[` while editing opens a fuzzy file search that inserts the link for you.
-- Embed a whole map in any note with `![[Name.mindmap]]`; the preview is read-only and clicking it
-  opens that map in a new tab. `![[Name.mindmap|320]]` sets the preview height.
+- Embed a whole map in any note with `![[Name.mindmap]]` and edit it right there; changes save back
+  to the `.mindmap` file. The caption button opens the map in a new tab. `![[Name.mindmap|320]]`
+  sets the embed height.
 
 ### Styling without a design degree
 
@@ -143,9 +144,9 @@ check their licenses before redistributing the files; the plugin does not ship t
    that name, a number is appended instead of overwriting it.
 8. **Edit the source.** The source button switches the same tab to Obsidian's Markdown editor, and
    back to the map when you are done.
-9. **Embed a map.** Write `![[Welcome.mindmap]]` in any Markdown note for a read-only preview;
-   add `|320` to set its height. Click the preview, or focus it and press Enter, to open that exact
-   map in a new tab.
+9. **Embed a map.** Write `![[Welcome.mindmap]]` in any Markdown note to edit the map in place;
+   add `|320` to set its height. Use the **Open mind map** button under the map to open that exact
+   file in a new tab.
 
 ## Installation
 

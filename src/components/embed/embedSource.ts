@@ -1,4 +1,9 @@
-import { EMBED_DEFAULT_HEIGHT, EMBED_MAX_HEIGHT, EMBED_MIN_HEIGHT } from "../../config/constants";
+import {
+  EMBED_DEFAULT_HEIGHT,
+  EMBED_MAX_HEIGHT,
+  EMBED_MIN_HEIGHT,
+  FILE_EXTENSION,
+} from "../../config/constants";
 
 /**
  * Extracts a file target from an Obsidian embed attribute.
@@ -7,6 +12,29 @@ import { EMBED_DEFAULT_HEIGHT, EMBED_MAX_HEIGHT, EMBED_MIN_HEIGHT } from "../../
  */
 export function embedTarget(raw: string): string {
   return raw.split("#", 1)[0].trim();
+}
+
+/**
+ * Finds a mind map target in the different attributes Obsidian uses for embeds.
+ *
+ * @param node Rendered embed element.
+ */
+export function embedNodeTarget(node: HTMLElement): string {
+  const values = [
+    node.getAttribute("src"),
+    node.getAttribute("data-src"),
+    node.getAttribute("data-path"),
+    node.getAttribute("data-href"),
+    node.getAttribute("alt"),
+    node.getAttribute("title"),
+    node.textContent,
+  ];
+  for (const value of values) {
+    if (!value) continue;
+    const target = embedTarget(value);
+    if (target.toLowerCase().endsWith(`.${FILE_EXTENSION}`)) return target;
+  }
+  return "";
 }
 
 /**
