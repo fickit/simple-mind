@@ -351,6 +351,24 @@ export class MapCanvas {
     return this.controller?.getSource() ?? this.sourceText;
   }
 
+  /** Whether a parsed document is currently rendered. */
+  hasContent(): boolean {
+    return this.controller !== null;
+  }
+
+  /** Whether the rendered map sits outside the visible part of the canvas. */
+  isContentOffscreen(): boolean {
+    const world = this.rootEl.querySelector<HTMLElement>(".simple-mind-world");
+    if (!world) return true;
+    const map = world.getBoundingClientRect();
+    const view = this.canvasEl.getBoundingClientRect();
+    if (map.width < 1 || map.height < 1) return true;
+    if (view.width < 1 || view.height < 1) return false;
+    return (
+      map.right < view.left || map.left > view.right || map.bottom < view.top || map.top > view.bottom
+    );
+  }
+
   /** Toggles bold on the selected node. */
   toggleBoldStyle(): void {
     if (!this.styleShortcutAllowed()) return;

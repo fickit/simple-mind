@@ -14,7 +14,6 @@ export class MapEmbed extends MarkdownRenderChild {
   private canvas: MapCanvas | null = null;
   private surfaceEl: HTMLElement | null = null;
   private sizeObserver: ResizeObserver | null = null;
-  private renderedHidden = true;
   private refreshToken = 0;
   private destroyed = false;
 
@@ -70,7 +69,6 @@ export class MapEmbed extends MarkdownRenderChild {
         this.canvas.setSource(source);
         this.canvas.setViewState(state);
         this.ensureLabel();
-        this.renderedHidden = this.isHidden();
         return;
       } catch {
         // Fall through to a full rebuild when the new source cannot be applied in place.
@@ -114,7 +112,6 @@ export class MapEmbed extends MarkdownRenderChild {
       }
       this.canvas.setSource(source);
       this.ensureLabel();
-      this.renderedHidden = this.isHidden();
       window.requestAnimationFrame(() => {
         if (!this.destroyed) this.canvas?.fit();
       });
@@ -155,26 +152,30 @@ export class MapEmbed extends MarkdownRenderChild {
   }
 
   /**
-   * Redraws the map once its pane becomes visible.
+   * Keeps the map usable when its pane is hidden and shown again.
    *
-   * Obsidian renders background tabs while they are hidden, so a map can be measured and fitted
-   * against a zero-sized canvas and stay blank until the note is reopened.
+   * Obsidian can render a background tab while it is hidden, which leaves the map unmounted or
+   * fitted against a zero-sized canvas. This re-checks the map once the pane has a real size.
    */
   private observeSurface(): void {
     const surface = this.surfaceEl;
     if (!surface || typeof ResizeObserver === "undefined") return;
     this.sizeObserver = new ResizeObserver(() => {
-      if (this.destroyed) return;
       const rect = surface.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1) return;
-      if (!this.renderedHidden) return;
-      this.renderedHidden = false;
-      const source = this.canvas?.getSource();
-      if (!source) return;
-      this.canvas?.setSource(source);
-      this.canvas?.fit();
+      this.ensureRendered();
     });
     this.sizeObserver.observe(surface);
+  }
+
+  /** Mounts the map again when it is missing, or re-fits it when it scrolled out of view. */
+  ensureRendered(): void {
+    if (this.destroyed || !this.surfaceEl) return;
+    if (!this.canvas || !this.canvas.hasContent()) {
+      void this.refresh();
+      return;
+    }
+    if (this.canvas.isContentOffscreen()) this.canvas.fit();
   }
 
   /** Puts the file name in the bottom-left corner, without a bar behind it. */
@@ -197,14 +198,6 @@ export class MapEmbed extends MarkdownRenderChild {
       "padding:16px;color:#b23c17;font-size:13px;text-align:center";
     setIcon(placeholder.createSpan(), "alert-circle");
     placeholder.createSpan({ text: message });
-  }
-
-  /** Whether the map surface currently has no layout box. */
-  private isHidden(): boolean {
-    const surface = this.surfaceEl;
-    if (!surface) return true;
-    const rect = surface.getBoundingClientRect();
-    return rect.width < 1 || rect.height < 1;
   }
 
   /** Destroys the current map component without touching the shell. */

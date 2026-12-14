@@ -205,8 +205,18 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     };
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
-    this.registerEvent(this.app.workspace.on("active-leaf-change", schedule));
-    this.registerEvent(this.app.workspace.on("layout-change", schedule));
+    this.registerEvent(
+      this.app.workspace.on("active-leaf-change", () => {
+        schedule();
+        this.forEachEmbed(null, (embed) => embed.ensureRendered());
+      }),
+    );
+    this.registerEvent(
+      this.app.workspace.on("layout-change", () => {
+        schedule();
+        this.forEachEmbed(null, (embed) => embed.ensureRendered());
+      }),
+    );
     this.register(() => {
       observer.disconnect();
       if (frame !== null) window.cancelAnimationFrame(frame);
