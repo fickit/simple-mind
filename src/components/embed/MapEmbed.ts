@@ -72,21 +72,17 @@ export class MapEmbed extends MarkdownRenderChild {
       });
       const mapRoot = this.surfaceEl.querySelector<HTMLElement>(".simple-mind-map");
       if (mapRoot) {
-        for (const [name, value] of Object.entries({
+        setLayout(mapRoot, {
           position: "absolute",
           inset: "0",
           width: "100%",
           height: "100%",
           display: "flex",
           "flex-direction": "column",
-        })) {
-          mapRoot.style.setProperty(name, value);
-        }
+        });
       }
       this.canvas.setSource(source);
-      window.requestAnimationFrame(() => {
-        if (!this.destroyed) this.canvas?.fit();
-      });
+      this.fitWhenSized();
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       this.disposeCanvas();
@@ -110,31 +106,56 @@ export class MapEmbed extends MarkdownRenderChild {
     const host = this.containerEl;
     host.addClass("simple-mind-embed");
     host.empty();
-    // Inline layout keeps the embed working even if Obsidian has not reloaded styles.css.
-    host.style.cssText =
-      "display:block;margin:1em 0;border:1px solid var(--smui-hairline,#e3d9c9);" +
-      "border-radius:8px;overflow:hidden;background:var(--smui-paper,#faf6f1)";
+    // Layout is inline and important: themes and a stale styles.css must not collapse the embed.
+    setLayout(host, {
+      display: "block",
+      margin: "1em 0",
+      border: "1px solid var(--smui-hairline,#e3d9c9)",
+      "border-radius": "8px",
+      overflow: "hidden",
+      background: "var(--smui-paper,#faf6f1)",
+    });
 
     this.surfaceEl = host.createDiv({ cls: "simple-mind-embed-surface" });
-    this.surfaceEl.style.cssText =
-      `position:relative;height:${this.height}px;min-height:240px;overflow:hidden;` +
-      `background:var(--smui-paper,#faf6f1)`;
-    this.surfaceEl.style.setProperty("--sm-embed-height", `${this.height}px`);
+    setLayout(this.surfaceEl, {
+      position: "relative",
+      width: "100%",
+      height: `${this.height}px`,
+      "min-height": `${this.height}px`,
+      overflow: "hidden",
+      background: "var(--smui-paper,#faf6f1)",
+    });
 
     const caption = host.createDiv({ cls: "simple-mind-embed-caption" });
-    caption.style.cssText =
-      "display:flex;align-items:center;gap:6px;padding:6px 10px;" +
-      "border-top:1px solid var(--smui-hairline,#e3d9c9);" +
-      "color:var(--smui-muted,#7a6f61);font-size:12px;line-height:1.4";
+    setLayout(caption, {
+      display: "flex",
+      "align-items": "center",
+      gap: "6px",
+      padding: "6px 10px",
+      "border-top": "1px solid var(--smui-hairline,#e3d9c9)",
+      color: "var(--smui-muted,#7a6f61)",
+      "font-size": "12px",
+      "line-height": "1.4",
+    });
     setIcon(caption.createSpan({ cls: "simple-mind-embed-icon" }), "network");
     caption.createSpan({ cls: "simple-mind-embed-name", text: fileNameOf(this.path) });
 
     const open = caption.createEl("button", { cls: "simple-mind-embed-open" });
-    open.style.cssText =
-      "box-shadow:none;display:inline-flex;align-items:center;gap:4px;margin-left:auto;" +
-      "padding:3px 8px;border:1px solid var(--smui-hairline,#e3d9c9);border-radius:4px;" +
-      "background:var(--smui-panel,#fffdf9);color:var(--smui-ink,#3b332c);" +
-      "font-size:12px;cursor:pointer";
+    setLayout(open, {
+      display: "inline-flex",
+      "align-items": "center",
+      gap: "4px",
+      "margin-left": "auto",
+      padding: "3px 8px",
+      border: "1px solid var(--smui-hairline,#e3d9c9)",
+      "border-radius": "4px",
+      "box-shadow": "none",
+      background: "var(--smui-panel,#fffdf9)",
+      color: "var(--smui-ink,#3b332c)",
+      "font-size": "12px",
+      "line-height": "1.4",
+      cursor: "pointer",
+    });
     open.setAttribute("aria-label", t("embed.openLabel", { name: fileNameOf(this.path) }));
     setIcon(open.createSpan(), "arrow-up-right");
     open.createSpan({ text: t("embed.open") });
@@ -149,9 +170,18 @@ export class MapEmbed extends MarkdownRenderChild {
   private showPlaceholder(message: string): void {
     const placeholder = this.surfaceEl?.createDiv({ cls: "simple-mind-embed-placeholder" });
     if (!placeholder) return;
-    placeholder.style.cssText =
-      "display:flex;align-items:center;justify-content:center;gap:8px;height:100%;" +
-      "padding:16px;color:#b23c17;font-size:13px;text-align:center";
+    setLayout(placeholder, {
+      display: "flex",
+      "align-items": "center",
+      "justify-content": "center",
+      gap: "8px",
+      width: "100%",
+      height: "100%",
+      padding: "16px",
+      color: "#b23c17",
+      "font-size": "13px",
+      "text-align": "center",
+    });
     setIcon(placeholder.createSpan(), "alert-circle");
     placeholder.createSpan({ text: message });
   }
@@ -160,6 +190,39 @@ export class MapEmbed extends MarkdownRenderChild {
   private disposeCanvas(): void {
     this.canvas?.destroy();
     this.canvas = null;
+  }
+
+  /**
+   * Fits the map once the surface has a real size.
+   *
+   * Live Preview can mount the embed before layout settles, so a single frame is not enough.
+   */
+  private fitWhenSized(): void {
+    const surface = this.surfaceEl;
+    if (!surface) return;
+    const fit = (): void => {
+      if (this.destroyed || !this.canvas) return;
+      const rect = surface.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return;
+      this.canvas.fit();
+      observer.disconnect();
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(surface);
+    this.register(() => observer.disconnect());
+    window.requestAnimationFrame(fit);
+  }
+}
+
+/**
+ * Writes layout declarations that page styles cannot override.
+ *
+ * @param element Element to style.
+ * @param styles CSS property/value pairs, applied with `important` priority.
+ */
+function setLayout(element: HTMLElement, styles: Record<string, string>): void {
+  for (const [name, value] of Object.entries(styles)) {
+    element.style.setProperty(name, value, "important");
   }
 }
 
