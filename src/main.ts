@@ -88,7 +88,6 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     this.registerMapEmbeds();
     this.registerLiveEmbeds();
     this.registerEmbedRefresh();
-    console.info(`[Simple Mind] v${this.manifest.version} loaded, embedded maps enabled.`);
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
         if (!this.viewStates[file.path]) return;

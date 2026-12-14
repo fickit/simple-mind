@@ -58,8 +58,3 @@ npm run build
 - Switching Obsidian between light and dark updates embedded maps.
 - A missing target renders a placeholder instead of a broken embed.
 - Non-`.mindmap` embeds keep Obsidian's native behavior.
-- Version 1.1.7 loads: Settings -> Community plugins shows 1.1.7, and the console logs
-  `[Simple Mind] v1.1.7 loaded`. Obsidian only re-reads `main.js` when the plugin is disabled and
-  enabled again, or when the app restarts; reopening a note or switching modes is not enough.
-- An embedded map keeps its frame height even when Obsidian is still running an older `styles.css`,
-  because the frame, surface, caption, and open button carry important inline layout.
