@@ -12,3 +12,4 @@ test-vault/
 .tmp-bench/
 
 nul
+.workbuddy/

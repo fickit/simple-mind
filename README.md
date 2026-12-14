@@ -154,9 +154,11 @@ check their licenses before redistributing the files; the plugin does not ship t
    that name, a number is appended instead of overwriting it.
 8. **Edit the source.** The source button switches the same tab to Obsidian's Markdown editor, and
    back to the map when you are done.
-9. **Embed a map.** Write `![[Welcome.mindmap]]` in any Markdown note to edit the map in place;
-   add `|320` to set its height. Use the open button in the map's top-right toolbar to open that exact
-   file in a new tab. Embeds work in Reading view and Live Preview alike.
+9. **Embed a map.** Write `![[Welcome.mindmap]]` in any Markdown note to edit the map in place.
+
+   - Add `|320` to set the height.
+   - Use the open button in the map's top-right toolbar to open that exact file in a new tab.
+   - Embeds work in Reading view and Live Preview alike.
 
 ## Installation
 
