@@ -98,11 +98,14 @@ function buildDecorations(
       const edited = selection.ranges.some((item) => item.from <= end && item.to >= start);
       const path = edited ? null : host.resolve(match[1], sourcePath);
       if (path) {
+        // A link that owns its whole line is replaced as a block, the way Obsidian embeds it.
+        const line = view.state.doc.lineAt(start);
         builder.add(
           start,
           end,
           Decoration.replace({
             widget: new MapEmbedWidget(path, embedHeight(match[2] ?? null), host),
+            block: line.from === start && line.to === end,
           }),
         );
       }
