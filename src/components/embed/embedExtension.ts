@@ -1,12 +1,5 @@
-import { RangeSetBuilder, type Extension, Prec } from "@codemirror/state";
-import {
-  Decoration,
-  type DecorationSet,
-  type EditorView,
-  ViewPlugin,
-  type ViewUpdate,
-  WidgetType,
-} from "@codemirror/view";
+import { type EditorState, type Extension, Prec, StateField } from "@codemirror/state";
+import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { FILE_EXTENSION } from "../../config/constants";
 import type { MapEmbedHost } from "../../types/embed";
 import { MapEmbed } from "./MapEmbed";
@@ -76,47 +69,50 @@ class MapEmbedWidget extends WidgetType {
 /**
  * Builds the decorations for one editor state.
  *
- * @param view Editor to decorate.
+ * @param state Editor state to decorate.
  * @param sourcePath Note that contains the embeds, used to resolve links.
  * @param host Services the embedded maps need.
  */
 function buildDecorations(
-  view: EditorView,
+  state: EditorState,
   sourcePath: string,
   host: MapEmbedHost,
 ): DecorationSet {
-  const builder = new RangeSetBuilder<Decoration>();
-  const selection = view.state.selection;
-  for (const range of view.visibleRanges) {
-    const text = view.state.sliceDoc(range.from, range.to);
-    EMBED_PATTERN.lastIndex = 0;
-    let match = EMBED_PATTERN.exec(text);
-    while (match) {
-      const start = range.from + match.index;
-      const end = start + match[0].length;
-      // Editing the link shows its source, matching Obsidian's own embed behavior.
-      const edited = selection.ranges.some((item) => item.from <= end && item.to >= start);
-      const path = edited ? null : host.resolve(match[1], sourcePath);
-      if (path) {
-        // A link that owns its whole line is replaced as a block, the way Obsidian embeds it.
-        const line = view.state.doc.lineAt(start);
-        builder.add(
-          start,
-          end,
-          Decoration.replace({
-            widget: new MapEmbedWidget(path, embedHeight(match[2] ?? null), host),
-            block: line.from === start && line.to === end,
-          }),
-        );
-      }
-      match = EMBED_PATTERN.exec(text);
+  const ranges: { from: number; to: number; deco: Decoration }[] = [];
+  const text = state.doc.toString();
+  EMBED_PATTERN.lastIndex = 0;
+  let match = EMBED_PATTERN.exec(text);
+  while (match) {
+    const start = match.index;
+    const end = start + match[0].length;
+    // Editing the link shows its source, matching Obsidian's own embed behavior.
+    const edited = state.selection.ranges.some((item) => item.from <= end && item.to >= start);
+    const path = edited ? null : host.resolve(match[1], sourcePath);
+    if (path) {
+      const line = state.doc.lineAt(start);
+      ranges.push({
+        from: start,
+        to: end,
+        deco: Decoration.replace({
+          widget: new MapEmbedWidget(path, embedHeight(match[2] ?? null), host),
+          // A link that owns its whole line becomes a block, the way Obsidian embeds it.
+          block: line.from === start && line.to === end,
+        }),
+      });
     }
+    match = EMBED_PATTERN.exec(text);
   }
-  return builder.finish();
+  return Decoration.set(
+    ranges.map((range) => range.deco.range(range.from, range.to)),
+    true,
+  );
 }
 
 /**
  * Creates the editor extension that renders embedded maps in Live Preview.
+ *
+ * The decorations come from a state field because CodeMirror only accepts block decorations
+ * from state, and a failed build must never take the editor down with it.
  *
  * @param host Services the embedded maps need.
  * @param sourcePath Reads the note path that owns the editor.
@@ -125,22 +121,20 @@ export function createEmbedExtension(
   host: MapEmbedHost,
   sourcePath: () => string,
 ): Extension {
-  const plugin = ViewPlugin.fromClass(
-    class {
-      decorations: DecorationSet;
+  const build = (state: EditorState): DecorationSet => {
+    try {
+      return buildDecorations(state, sourcePath(), host);
+    } catch (error) {
+      console.error("Simple Mind: could not render embedded maps.", error);
+      return Decoration.none;
+    }
+  };
 
-      constructor(view: EditorView) {
-        this.decorations = buildDecorations(view, sourcePath(), host);
-      }
-
-      update(update: ViewUpdate): void {
-        if (update.docChanged || update.selectionSet || update.viewportChanged) {
-          this.decorations = buildDecorations(update.view, sourcePath(), host);
-        }
-      }
-    },
-    { decorations: (instance) => instance.decorations },
-  );
+  const field = StateField.define<DecorationSet>({
+    create: (state) => build(state),
+    update: (value, tr) => (tr.docChanged || tr.selection ? build(tr.state) : value),
+    provide: (self) => EditorView.decorations.from(self),
+  });
   // Must win over Obsidian's own embed widget for the same range.
-  return Prec.highest(plugin);
+  return Prec.highest(field);
 }
