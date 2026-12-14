@@ -180,6 +180,27 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
   }
 
   /**
+   * Mounts a map back into a shell Obsidian unloaded but left in the document.
+   *
+   * @param shell Rendered embed frame that has no mounted map.
+   */
+  private remountShell(shell: HTMLElement): void {
+    const path = shell.dataset.smPath;
+    if (!path || shell.querySelector(".simple-mind-map")) return;
+    for (const embed of this.embeds) {
+      if (embed.containerEl === shell) return;
+    }
+    const embed = new MapEmbed(shell, {
+      path,
+      height: embedHeight(shell.dataset.smHeight ?? null),
+      host: this.embedHost,
+      onUnload: () => this.embeds.delete(embed),
+    });
+    this.embeds.add(embed);
+    void embed.onload();
+  }
+
+  /**
    * Replaces native map embeds in Reading view.
    *
    * Reading view only: CodeMirror treats DOM changes inside its content as text edits, so Live
@@ -196,6 +217,9 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
       for (const root of Array.from(roots)) {
         for (const node of Array.from(root.querySelectorAll<HTMLElement>(selector))) {
           this.mountEmbed(node, sourcePath);
+        }
+        for (const shell of Array.from(root.querySelectorAll<HTMLElement>(".simple-mind-embed"))) {
+          this.remountShell(shell);
         }
       }
     };

@@ -139,6 +139,10 @@ export class MapEmbed extends MarkdownRenderChild {
     const host = this.containerEl;
     host.addClass("simple-mind-embed");
     host.empty();
+    // Obsidian can unload the child while leaving this element in place, so the shell carries
+    // enough state for the plugin to mount it again.
+    host.dataset.smPath = this.path;
+    host.dataset.smHeight = String(this.height);
     // Inline layout keeps the embed working even if Obsidian has not reloaded styles.css.
     host.style.cssText =
       "display:block;margin:1em 0;border:1px solid var(--smui-hairline,#e3d9c9);" +
