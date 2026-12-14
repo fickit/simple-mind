@@ -95,3 +95,12 @@ export const EXPORT_MAX_DIMENSION = 8192;
 
 /** Maximum number of inline autocomplete candidates shown while editing. */
 export const INLINE_SUGGESTION_LIMIT = 8;
+
+/** Default height of a mind map embedded in a Markdown note. */
+export const EMBED_DEFAULT_HEIGHT = 260;
+
+/** Smallest allowed height of an embedded mind map. */
+export const EMBED_MIN_HEIGHT = 160;
+
+/** Largest allowed height of an embedded mind map. */
+export const EMBED_MAX_HEIGHT = 720;

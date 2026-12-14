@@ -6,7 +6,8 @@
  */
 .simple-mind-map,
 .simple-mind-settings,
-.simple-mind-theme-editor {
+.simple-mind-theme-editor,
+.simple-mind-embed {
   --smui-paper: #faf6f1;
   --smui-panel: #fffdf9;
   --smui-raised: #ffffff;
@@ -67,6 +68,7 @@
 
 /* Moonlit forest: still water, cool mist, and stars above the canvas. */
 .simple-mind-map[data-sm-mode="dark"],
+.simple-mind-embed[data-sm-mode="dark"],
 body.theme-dark .simple-mind-settings,
 body.theme-dark .simple-mind-theme-editor {
   --smui-paper: #0f1714;
