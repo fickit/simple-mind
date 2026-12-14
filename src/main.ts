@@ -1,7 +1,7 @@
 import {
   type EventRef,
-  MarkdownView,
   type MarkdownPostProcessorContext,
+  MarkdownView,
   type Menu,
   Notice,
   Plugin,
