@@ -1,4 +1,4 @@
-import { RangeSetBuilder, type Extension } from "@codemirror/state";
+import { RangeSetBuilder, type Extension, Prec } from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
@@ -122,7 +122,7 @@ export function createEmbedExtension(
   host: MapEmbedHost,
   sourcePath: () => string,
 ): Extension {
-  return ViewPlugin.fromClass(
+  const plugin = ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
 
@@ -138,4 +138,6 @@ export function createEmbedExtension(
     },
     { decorations: (instance) => instance.decorations },
   );
+  // Must win over Obsidian's own embed widget for the same range.
+  return Prec.highest(plugin);
 }

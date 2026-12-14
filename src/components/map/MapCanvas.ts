@@ -41,6 +41,16 @@ import { type NodeVisual, nodeVisual } from "./themes/nodeVisual";
 import { applyMetaOverrides } from "./themes/overrides";
 import { BUILT_IN_THEMES, OBSIDIAN_THEME, resolveTheme } from "./themes/presets";
 
+/** One extra button rendered in the map toolbar. */
+export interface MapCanvasAction {
+  /** Accessible label and tooltip. */
+  label: string;
+  /** Icon drawn inside the button. */
+  icon: IconName;
+  /** Runs when the button is activated. */
+  onClick: () => void;
+}
+
 /** Callbacks supplied by the host view. */
 export interface MapCanvasOptions {
   onSource: () => void;
@@ -54,6 +64,10 @@ export interface MapCanvasOptions {
   exportHost?: ExportHost;
   /** Whether the host runs on macOS, for shortcut tooltips. */
   isMac?: boolean;
+  /** Extra toolbar buttons, rendered after the fit control. */
+  actions?: MapCanvasAction[];
+  /** Keeps only the fit control and hides the sidebar, for embedded maps. */
+  compact?: boolean;
 }
 
 type ArrowKey = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight";
@@ -106,6 +120,7 @@ export class MapCanvas {
   private readonly inlineResources?: InlineResourceHost;
   private readonly exportHost?: ExportHost;
   private readonly isMac: boolean;
+  private readonly compact: boolean;
   private lightbox: HTMLElement | null = null;
   private readonly fitButton: HTMLButtonElement;
   private readonly sourceButton: HTMLButtonElement;
@@ -175,6 +190,7 @@ export class MapCanvas {
     this.inlineResources = options.inlineResources;
     this.exportHost = options.exportHost;
     this.isMac = options.isMac ?? false;
+    this.compact = options.compact ?? false;
     this.settings = options.settings ?? DEFAULT_SETTINGS;
     this.dark = isDarkDocument(doc);
 
@@ -244,6 +260,9 @@ export class MapCanvas {
     this.fitButton = this.createToolbarButton(menu, t("toolbar.fit"), "fit", () =>
       this.renderer.fit(),
     );
+    for (const action of options.actions ?? []) {
+      this.createToolbarButton(menu, action.label, action.icon, () => action.onClick());
+    }
     this.styleButton = this.createToolbarButton(menu, t("toolbar.style"), "style", () =>
       this.toggleSidebar(),
     );
@@ -259,6 +278,10 @@ export class MapCanvas {
       "source",
       this.onSource,
     );
+    if (this.compact) {
+      this.rootEl.classList.add("is-compact");
+      this.sidebarEl.classList.add("is-hidden");
+    }
 
     this.keydownHandler = (event) => this.handleKeydown(event);
     this.canvasEl.addEventListener("keydown", this.keydownHandler);
@@ -1138,6 +1161,7 @@ export class MapCanvas {
 
   /** Shows or hides the style sidebar. */
   private toggleSidebar(): void {
+    if (this.compact) return;
     this.sidebarEl.classList.toggle("is-collapsed");
     this.updateToolbar();
   }
@@ -2070,11 +2094,13 @@ export class MapCanvas {
 
   /** Mirrors the sidebar state on the style toggle. */
   private updateToolbar(): void {
-    const open = !this.sidebarEl.classList.contains("is-collapsed");
+    const open = !this.compact && !this.sidebarEl.classList.contains("is-collapsed");
+    this.styleButton.classList.toggle("is-hidden", this.compact);
     this.styleButton.classList.toggle("is-active", open);
     this.styleButton.setAttribute("aria-pressed", String(open));
-    this.summaryButton.classList.toggle("is-hidden", !this.canAddSummary());
-    this.exportButton.classList.toggle("is-hidden", !this.exportHost);
+    this.summaryButton.classList.toggle("is-hidden", this.compact || !this.canAddSummary());
+    this.exportButton.classList.toggle("is-hidden", this.compact || !this.exportHost);
+    this.sourceButton.classList.toggle("is-hidden", this.compact);
   }
 
   /** Re-renders the controller document. */

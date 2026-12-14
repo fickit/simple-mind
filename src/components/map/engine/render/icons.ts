@@ -12,6 +12,7 @@ export type IconName =
   | "connector-curve"
   | "connector-orthogonal"
   | "export"
+  | "external-link"
   | "fit"
   | "italic"
   | "layout-mindmap"
@@ -50,6 +51,11 @@ const SHAPES: Record<IconName, IconShape[]> = {
   "connector-curve": [{ d: "M2 10.5c4 0 8-5 12-5" }],
   "connector-orthogonal": [{ d: "M2 10.5h5.5V5.5H14" }],
   export: [{ d: "M8 2.5v8" }, { d: "M5 7.5 8 10.5l3-3" }, { d: "M3 11.5v2h10v-2" }],
+  "external-link": [
+    { d: "M6.5 3.5H3.5v9h9v-3" },
+    { d: "M9.5 2.5h4v4" },
+    { d: "M13.5 2.5 7.5 8.5" },
+  ],
   fit: [{ d: "M3 6V3h3" }, { d: "M10 3h3v3" }, { d: "M13 10v3h-3" }, { d: "M6 13H3v-3" }],
   italic: [{ glyph: "I", italic: true }],
   "layout-mindmap": [

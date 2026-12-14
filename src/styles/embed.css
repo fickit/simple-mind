@@ -1,4 +1,4 @@
-/* Embedded maps are edited in place; only the caption opens the full view. */
+/* Embedded maps keep only the canvas: fit and open float on top, the name sits bottom-left. */
 .simple-mind-embed {
   display: block;
   margin: 1em 0;
@@ -31,59 +31,24 @@
   width: 220px;
 }
 
-.simple-mind-embed-caption {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-top: 1px solid var(--smui-hairline);
-  color: var(--smui-muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.simple-mind-embed-icon {
-  display: inline-flex;
-}
-
-.simple-mind-embed-icon svg {
-  width: 14px;
-  height: 14px;
+.simple-mind-embed .simple-mind-sidebar.is-hidden {
+  display: none;
 }
 
 .simple-mind-embed-name {
-  color: var(--smui-ink);
-  font-weight: 600;
-}
-
-.simple-mind-embed .simple-mind-embed-open {
-  box-shadow: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  padding: 3px 8px;
-  border: 1px solid var(--smui-hairline);
-  border-radius: 4px;
-  background: var(--smui-panel);
-  color: var(--smui-ink);
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  z-index: 5;
+  max-width: 55%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--smui-muted);
   font-size: 12px;
-  cursor: pointer;
-}
-
-.simple-mind-embed .simple-mind-embed-open:hover {
-  border-color: var(--smui-accent);
-  background: var(--smui-hover);
-}
-
-.simple-mind-embed .simple-mind-embed-open:focus-visible {
-  outline: 2px solid var(--smui-accent);
-  outline-offset: 2px;
-}
-
-.simple-mind-embed-open svg {
-  width: 13px;
-  height: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
 }
 
 .simple-mind-embed-placeholder {

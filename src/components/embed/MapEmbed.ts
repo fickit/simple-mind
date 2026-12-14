@@ -56,6 +56,7 @@ export class MapEmbed extends MarkdownRenderChild {
 
     if (source === null) {
       this.showPlaceholder(t("embed.missing", { name: fileNameOf(this.path) }));
+      this.ensureLabel();
       return;
     }
 
@@ -69,6 +70,14 @@ export class MapEmbed extends MarkdownRenderChild {
         inlineResources: this.host.inlineResources(this.path),
         exportHost: this.host.exportHost(this.path),
         isMac: this.host.isMac,
+        compact: true,
+        actions: [
+          {
+            label: t("embed.openLabel", { name: fileNameOf(this.path) }),
+            icon: "external-link",
+            onClick: () => this.host.openMap(this.path),
+          },
+        ],
       });
       const mapRoot = this.surfaceEl.querySelector<HTMLElement>(".simple-mind-map");
       if (mapRoot) {
@@ -84,6 +93,7 @@ export class MapEmbed extends MarkdownRenderChild {
         }
       }
       this.canvas.setSource(source);
+      this.ensureLabel();
       window.requestAnimationFrame(() => {
         if (!this.destroyed) this.canvas?.fit();
       });
@@ -92,6 +102,7 @@ export class MapEmbed extends MarkdownRenderChild {
       this.disposeCanvas();
       this.surfaceEl.replaceChildren();
       this.showPlaceholder(t("embed.failed", { reason }));
+      this.ensureLabel();
     }
   }
 
@@ -105,7 +116,7 @@ export class MapEmbed extends MarkdownRenderChild {
     this.canvas?.updateSettings(this.host.getSettings());
   }
 
-  /** Creates the map surface and caption with an explicit open action. */
+  /** Creates the bordered surface the map fills. */
   private buildShell(): void {
     const host = this.containerEl;
     host.addClass("simple-mind-embed");
@@ -120,29 +131,17 @@ export class MapEmbed extends MarkdownRenderChild {
       `position:relative;height:${this.height}px;min-height:240px;overflow:hidden;` +
       `background:var(--smui-paper,#faf6f1)`;
     this.surfaceEl.style.setProperty("--sm-embed-height", `${this.height}px`);
+  }
 
-    const caption = host.createDiv({ cls: "simple-mind-embed-caption" });
-    caption.style.cssText =
-      "display:flex;align-items:center;gap:6px;padding:6px 10px;" +
-      "border-top:1px solid var(--smui-hairline,#e3d9c9);" +
-      "color:var(--smui-muted,#7a6f61);font-size:12px;line-height:1.4";
-    setIcon(caption.createSpan({ cls: "simple-mind-embed-icon" }), "network");
-    caption.createSpan({ cls: "simple-mind-embed-name", text: fileNameOf(this.path) });
-
-    const open = caption.createEl("button", { cls: "simple-mind-embed-open" });
-    open.style.cssText =
-      "box-shadow:none;display:inline-flex;align-items:center;gap:4px;margin-left:auto;" +
-      "padding:3px 8px;border:1px solid var(--smui-hairline,#e3d9c9);border-radius:4px;" +
-      "background:var(--smui-panel,#fffdf9);color:var(--smui-ink,#3b332c);" +
-      "font-size:12px;cursor:pointer";
-    open.setAttribute("aria-label", t("embed.openLabel", { name: fileNameOf(this.path) }));
-    setIcon(open.createSpan(), "arrow-up-right");
-    open.createSpan({ text: t("embed.open") });
-    this.registerDomEvent(open, "click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      this.host.openMap(this.path);
-    });
+  /** Puts the file name in the bottom-left corner, without a bar behind it. */
+  private ensureLabel(): void {
+    if (!this.surfaceEl || this.surfaceEl.querySelector(".simple-mind-embed-name")) return;
+    const label = this.surfaceEl.createDiv({ cls: "simple-mind-embed-name" });
+    label.style.cssText =
+      "position:absolute;left:10px;bottom:8px;z-index:5;pointer-events:none;" +
+      "background:transparent;color:var(--smui-muted,#7a6f61);font-size:12px;" +
+      "line-height:1.4;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    label.setText(fileNameOf(this.path));
   }
 
   /** Shows a message inside the map surface. */
