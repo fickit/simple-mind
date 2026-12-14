@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.8 — 2026-12-14
+
+- Clears the style and promise findings from the community review, with no change in behavior.
+- Embedded maps in Live Preview are built with Obsidian's element helpers and sized from the
+  stylesheet instead of inline styles.
+
 ## 1.1.7 — 2026-12-14
 
 - Embed a map in any note with `![[Name.mindmap]]` and edit it right there; every change saves back
