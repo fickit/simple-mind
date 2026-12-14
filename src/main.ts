@@ -173,6 +173,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     let frame: number | null = null;
     const scan = (): void => {
       frame = null;
+      this.forEachEmbed(null, () => {});
       const sourcePath = this.app.workspace.getActiveFile()?.path ?? "";
       const selector =
         ".cm-editor .internal-embed, .cm-editor .file-embed, .cm-editor [data-embed]";
