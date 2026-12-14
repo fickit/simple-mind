@@ -70,6 +70,19 @@ export class MapEmbed extends MarkdownRenderChild {
         exportHost: this.host.exportHost(this.path),
         isMac: this.host.isMac,
       });
+      const mapRoot = this.surfaceEl.querySelector<HTMLElement>(".simple-mind-map");
+      if (mapRoot) {
+        for (const [name, value] of Object.entries({
+          position: "absolute",
+          inset: "0",
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          "flex-direction": "column",
+        })) {
+          mapRoot.style.setProperty(name, value);
+        }
+      }
       this.canvas.setSource(source);
       window.requestAnimationFrame(() => {
         if (!this.destroyed) this.canvas?.fit();
@@ -97,15 +110,31 @@ export class MapEmbed extends MarkdownRenderChild {
     const host = this.containerEl;
     host.addClass("simple-mind-embed");
     host.empty();
+    // Inline layout keeps the embed working even if Obsidian has not reloaded styles.css.
+    host.style.cssText =
+      "display:block;margin:1em 0;border:1px solid var(--smui-hairline,#e3d9c9);" +
+      "border-radius:8px;overflow:hidden;background:var(--smui-paper,#faf6f1)";
 
     this.surfaceEl = host.createDiv({ cls: "simple-mind-embed-surface" });
+    this.surfaceEl.style.cssText =
+      `position:relative;height:${this.height}px;min-height:240px;overflow:hidden;` +
+      `background:var(--smui-paper,#faf6f1)`;
     this.surfaceEl.style.setProperty("--sm-embed-height", `${this.height}px`);
 
     const caption = host.createDiv({ cls: "simple-mind-embed-caption" });
+    caption.style.cssText =
+      "display:flex;align-items:center;gap:6px;padding:6px 10px;" +
+      "border-top:1px solid var(--smui-hairline,#e3d9c9);" +
+      "color:var(--smui-muted,#7a6f61);font-size:12px;line-height:1.4";
     setIcon(caption.createSpan({ cls: "simple-mind-embed-icon" }), "network");
     caption.createSpan({ cls: "simple-mind-embed-name", text: fileNameOf(this.path) });
 
     const open = caption.createEl("button", { cls: "simple-mind-embed-open" });
+    open.style.cssText =
+      "box-shadow:none;display:inline-flex;align-items:center;gap:4px;margin-left:auto;" +
+      "padding:3px 8px;border:1px solid var(--smui-hairline,#e3d9c9);border-radius:4px;" +
+      "background:var(--smui-panel,#fffdf9);color:var(--smui-ink,#3b332c);" +
+      "font-size:12px;cursor:pointer";
     open.setAttribute("aria-label", t("embed.openLabel", { name: fileNameOf(this.path) }));
     setIcon(open.createSpan(), "arrow-up-right");
     open.createSpan({ text: t("embed.open") });
@@ -120,6 +149,9 @@ export class MapEmbed extends MarkdownRenderChild {
   private showPlaceholder(message: string): void {
     const placeholder = this.surfaceEl?.createDiv({ cls: "simple-mind-embed-placeholder" });
     if (!placeholder) return;
+    placeholder.style.cssText =
+      "display:flex;align-items:center;justify-content:center;gap:8px;height:100%;" +
+      "padding:16px;color:#b23c17;font-size:13px;text-align:center";
     setIcon(placeholder.createSpan(), "alert-circle");
     placeholder.createSpan({ text: message });
   }
