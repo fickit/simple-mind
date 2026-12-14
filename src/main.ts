@@ -12,9 +12,9 @@ import {
 } from "obsidian";
 import { createMapEmbedHost } from "./api/obsidian/embedHost";
 import { loadPluginData, savePluginData } from "./api/obsidian/settings";
-import { MapEmbed } from "./components/embed/MapEmbed";
 import { createEmbedExtension } from "./components/embed/embedExtension";
 import { embedHeight, embedNodeTarget } from "./components/embed/embedSource";
+import { MapEmbed } from "./components/embed/MapEmbed";
 import { SettingsTab } from "./components/settings/SettingsTab";
 import { isSourceMode } from "./components/source/SourceModeGuard";
 import { switchToMap, switchToSource } from "./components/source/SourceSwitch";

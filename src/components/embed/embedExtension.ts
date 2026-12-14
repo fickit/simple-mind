@@ -2,8 +2,8 @@ import { type EditorState, type Extension, Prec, StateField } from "@codemirror/
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { FILE_EXTENSION } from "../../config/constants";
 import type { MapEmbedHost } from "../../types/embed";
-import { MapEmbed } from "./MapEmbed";
 import { embedHeight } from "./embedSource";
+import { MapEmbed } from "./MapEmbed";
 
 /** Matches an embedded map link, with an optional `|height` override. */
 const EMBED_PATTERN = new RegExp(
