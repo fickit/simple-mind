@@ -228,7 +228,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
         window.setTimeout(() => {
           pending.delete(path);
           this.refreshEmbeds(path);
-        }, 120),
+        }, 60),
       );
     };
     this.register(() => {

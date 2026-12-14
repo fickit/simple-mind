@@ -49,16 +49,30 @@ export class MapEmbed extends MarkdownRenderChild {
     const token = ++this.refreshToken;
     const source = await this.host.readText(this.path);
     if (this.destroyed || token !== this.refreshToken || !this.surfaceEl) return;
-    if (source !== null && this.canvas && source === this.canvas.getSource()) return;
-
-    this.disposeCanvas();
-    this.surfaceEl.replaceChildren();
-
     if (source === null) {
+      this.disposeCanvas();
+      this.surfaceEl.replaceChildren();
       this.showPlaceholder(t("embed.missing", { name: fileNameOf(this.path) }));
       this.ensureLabel();
       return;
     }
+    if (this.canvas && source === this.canvas.getSource()) return;
+
+    // Reuse the mounted canvas: rebuilding it is slow and would reset the pan and zoom.
+    if (this.canvas) {
+      const state = this.canvas.getViewState();
+      try {
+        this.canvas.setSource(source);
+        this.canvas.setViewState(state);
+        this.ensureLabel();
+        return;
+      } catch {
+        // Fall through to a full rebuild when the new source cannot be applied in place.
+      }
+    }
+
+    this.disposeCanvas();
+    this.surfaceEl.replaceChildren();
 
     try {
       this.canvas = new MapCanvas(this.surfaceEl, {
