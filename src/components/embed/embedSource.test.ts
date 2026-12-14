@@ -30,6 +30,26 @@ describe("embedNodeTarget", () => {
     expect(embedNodeTarget(textNode)).toBe("Missing.mindmap");
   });
 
+  it("finds the target inside rendered text that also carries the native label", () => {
+    const node = document.createElement("div");
+    node.textContent = "Simple Mind Tour.mindmapOpen mind map";
+    expect(embedNodeTarget(node)).toBe("Simple Mind Tour.mindmap");
+  });
+
+  it("finds the target through a nested link", () => {
+    const node = document.createElement("div");
+    const link = document.createElement("a");
+    link.setAttribute("href", "Tour.mindmap");
+    node.appendChild(link);
+    expect(embedNodeTarget(node)).toBe("Tour.mindmap");
+  });
+
+  it("stops at a wikilink boundary when the embed is unresolved", () => {
+    const node = document.createElement("div");
+    node.textContent = "![[Missing map.mindmap]]";
+    expect(embedNodeTarget(node)).toBe("Missing map.mindmap");
+  });
+
   it("ignores elements without a mind map target", () => {
     const node = document.createElement("span");
     node.setAttribute("src", "photo.png");

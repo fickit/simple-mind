@@ -86,7 +86,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
       () => this.openSettingsTab(),
     );
     this.registerMapEmbeds();
-    this.registerLiveEmbeds();
+    this.registerEmbedWatcher();
     this.registerEmbedRefresh();
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
@@ -149,6 +149,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     context?: MarkdownPostProcessorContext,
   ): void {
     if (node.classList.contains("simple-mind-embed") || !node.isConnected) return;
+    if (node.closest(".simple-mind-embed")) return;
     const target = embedNodeTarget(node);
     if (!target) return;
 
@@ -168,17 +169,21 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     else void embed.onload();
   }
 
-  /** Replaces native embeds that Live Preview renders in the CodeMirror editor. */
-  private registerLiveEmbeds(): void {
+  /** Watches rendered note content so native map embeds are replaced in both modes. */
+  private registerEmbedWatcher(): void {
     let frame: number | null = null;
     const scan = (): void => {
       frame = null;
       this.forEachEmbed(null, () => {});
       const sourcePath = this.app.workspace.getActiveFile()?.path ?? "";
-      const selector =
-        ".cm-editor .internal-embed, .cm-editor .file-embed, .cm-editor [data-embed]";
-      for (const node of Array.from(document.querySelectorAll<HTMLElement>(selector))) {
-        this.mountEmbed(node, sourcePath);
+      const selector = ".internal-embed, .file-embed, [data-embed]";
+      const roots = document.querySelectorAll<HTMLElement>(
+        ".markdown-preview-view, .markdown-source-view",
+      );
+      for (const root of Array.from(roots)) {
+        for (const node of Array.from(root.querySelectorAll<HTMLElement>(selector))) {
+          this.mountEmbed(node, sourcePath);
+        }
       }
     };
     const schedule = (): void => {
@@ -188,6 +193,7 @@ export default class SimpleMindPlugin extends Plugin implements SimpleMindSettin
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
     this.registerEvent(this.app.workspace.on("active-leaf-change", schedule));
+    this.registerEvent(this.app.workspace.on("layout-change", schedule));
     this.register(() => {
       observer.disconnect();
       if (frame !== null) window.cancelAnimationFrame(frame);
