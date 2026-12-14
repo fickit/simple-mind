@@ -68,7 +68,7 @@ Markdown outline underneath. No account, no lock-in.
 
 ### Embeds that stay editable
 
-![Writing ![[Name.mindmap]] in a note, then editing and fitting the embedded map](doc/images/embed.webp)
+![From a new note to an editable embed, then the full map view](doc/images/embed.webp)
 
 - Write `![[Name.mindmap]]` in any note and the map renders right there, fully editable: add, rename,
   drag, collapse, restyle — every change is saved back to the `.mindmap` file.
